@@ -1,0 +1,115 @@
+# =============================================================================
+# NBK GlobalTrade.ai — Phase 1 Local Development Infrastructure
+# Owner: Member 1 (Platform, Core Backend, Database & Infrastructure)
+#
+# Services:
+#   - postgres  : PostgreSQL 17 with pgvector extension available
+#   - s3        : SeaweedFS S3-compatible object storage (Apache-2.0)
+#   - mailpit   : Local SMTP sink & web UI for email testing
+#
+# Security defaults:
+#   - All host port bindings are restricted to 127.0.0.1 (localhost only).
+#   - All services communicate on a private Docker bridge network.
+#   - Persistent named volumes preserve data across container restarts.
+#   - Credentials are configurable via .env (safe dev-only defaults provided).
+# =============================================================================
+
+name: nbk-globaltrade
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: nbk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nbk_globaltrade}
+      POSTGRES_USER: ${POSTGRES_USER:-nbk_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev_only}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - nbk_postgres_data:/var/lib/postgresql/data
+      - ./infra/docker/01-init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - nbk_backend_net
+
+  s3:
+    image: chrislusf/seaweedfs:3.85
+    container_name: nbk-s3
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-nbk_s3_dev_admin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-change_me_s3_dev_secret}
+      S3_BUCKET: ${S3_BUCKET:-nbk-globaltrade-dev}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat <<EOF > /tmp/s3-config.json
+        {
+          "identities": [
+            {
+              "name": "nbk-dev",
+              "credentials": [
+                {
+                  "accessKey": "$${S3_ACCESS_KEY}",
+                  "secretKey": "$${S3_SECRET_KEY}"
+                }
+              ],
+              "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+            }
+          ]
+        }
+        EOF
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/tmp/s3-config.json -filer -filer.port=8888 -volume.max=50
+    ports:
+      - "127.0.0.1:${S3_PORT:-9000}:8333"
+      - "127.0.0.1:${S3_CONSOLE_PORT:-9001}:8888"
+    volumes:
+      - nbk_s3_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8888/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - nbk_backend_net
+
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    container_name: nbk-mailpit
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks:
+      - nbk_backend_net
+
+volumes:
+  nbk_postgres_data:
+    name: nbk_postgres_data
+  nbk_s3_data:
+    name: nbk_s3_data
+
+networks:
+  nbk_backend_net:
+    name: nbk_backend_net
+    driver: bridge

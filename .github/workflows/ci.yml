@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop, 'feature/**']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Validate, Lint, Typecheck, Build & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: nbk_ci_test
+          POSTGRES_USER: nbk_ci
+          POSTGRES_PASSWORD: nbk_ci_ephemeral_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nbk_ci -d nbk_ci_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://nbk_ci:nbk_ci_ephemeral_password@127.0.0.1:5432/nbk_ci_test?schema=public
+      DIRECT_URL: postgresql://nbk_ci:nbk_ci_ephemeral_password@127.0.0.1:5432/nbk_ci_test?schema=public
+      LOG_LEVEL: silent
+      SWAGGER_ENABLED: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Ensure no .env files are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "ERROR: Environment secret file is tracked in Git!"
+            exit 1
+          fi
+
+      - name: Install dependencies (locked)
+        run: npm ci
+
+      - name: Validate Docker Compose syntax
+        run: docker compose config --quiet
+
+      - name: Validate Prisma schema & formatting
+        run: |
+          npm run prisma:validate
+          npm run prisma:generate
+
+      - name: Apply migrations and verify idempotent seed
+        run: |
+          npm run prisma:migrate:deploy
+          npm run db:seed
+          npm run db:seed
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build workspaces
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: E2E integration tests
+        run: npm run test:e2e

@@ -1,0 +1,49 @@
+{
+  "_notice": "FICTIONAL SAMPLE FIXTURE FOR MEMBER 4 UI INTEGRATION ONLY — NOT LIVE API DATA",
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "50000000-0000-4000-8000-000000000001",
+        "organizationId": "20000000-0000-4000-8000-000000000002",
+        "categoryId": "40000000-0000-4000-8000-000000000002",
+        "sku": "DEMO-KVT-OCT-280",
+        "slug": "demo-organic-cotton-twill-280gsm",
+        "name": "DEMO Organic Cotton Twill Fabric (280 GSM)",
+        "shortDescription": "GOTS-style demo organic cotton twill weave suited for workwear and apparel export.",
+        "hsCode": "520932",
+        "hsCodeStatus": "VERIFIED",
+        "hsCodeSource": "HUMAN",
+        "descriptionSource": "HUMAN",
+        "countryOfOriginCode": "IN",
+        "moqQuantity": "500.0000",
+        "unitOfMeasureCode": "MTR",
+        "currencyCode": "USD",
+        "unitPriceMin": "3.8500",
+        "unitPriceMax": "4.6000",
+        "productionCapacityQty": "120000.0000",
+        "productionCapacityPeriod": "MONTH",
+        "leadTimeMinDays": 21,
+        "leadTimeMaxDays": 35,
+        "status": "PUBLISHED",
+        "isDemoData": true,
+        "pricingTiers": [
+          { "minQuantity": "500.0000", "maxQuantity": "1999.0000", "unitPrice": "4.6000", "currencyCode": "USD", "incoterm": "FOB" },
+          { "minQuantity": "2000.0000", "maxQuantity": null, "unitPrice": "3.8500", "currencyCode": "USD", "incoterm": "FOB" }
+        ]
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1,
+      "hasNextPage": false,
+      "hasPreviousPage": false
+    }
+  },
+  "meta": {
+    "requestId": "00000000-0000-4000-8000-0000000000bb",
+    "timestamp": "2026-12-24T10:00:00.000Z"
+  }
+}

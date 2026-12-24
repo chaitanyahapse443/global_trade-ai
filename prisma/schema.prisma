@@ -1,0 +1,1221 @@
+// =============================================================================
+// NBK GlobalTrade.ai — Phase 1 Core Database Schema
+// Owner: Member 1 (Platform, Core Backend, Database & Infrastructure)
+//
+// Engineering standards:
+// - PostgreSQL 17 with pgvector enabled via versioned migration (no assumed
+//   vector(N) dimension until coordinated with Member 2).
+// - UUID primary keys generated via PostgreSQL gen_random_uuid().
+// - UTC timestamps using timestamptz(3).
+// - Decimal types for monetary amounts, quantities, weights, and confidence.
+// - ISO 3166-1 alpha-2 country codes & ISO 4217 currency codes.
+// - Hybrid DB ready: DATABASE_URL (pooled runtime) + DIRECT_URL (migrations).
+// - Member 2 (AI) and Member 3 (Trade) domain tables MUST be proposed via
+//   docs/database/SCHEMA_PROPOSAL_TEMPLATE.md before modifying this schema.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// Enums
+// =============================================================================
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum RoleScope {
+  PLATFORM
+  ORGANIZATION
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum OrganizationType {
+  MANUFACTURER
+  EXPORTER
+  IMPORTER
+  TRADING_COMPANY
+  WHOLESALER
+  DISTRIBUTOR
+  RETAILER
+  FREIGHT_FORWARDER
+  SERVICE_PROVIDER
+  OTHER
+}
+
+enum OrganizationStatus {
+  DRAFT
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum AddressType {
+  REGISTERED_OFFICE
+  HEADQUARTERS
+  BILLING
+  SHIPPING
+  WAREHOUSE
+  FACTORY
+  OTHER
+}
+
+enum IdentifierType {
+  COMPANY_REGISTRATION
+  GST
+  VAT
+  IEC
+  TIN
+  EIN
+  EORI
+  DUNS
+  LEI
+  OTHER
+}
+
+enum TradeDirection {
+  IMPORT
+  EXPORT
+  BOTH
+}
+
+enum OrganizationCategoryRole {
+  BUYER
+  SUPPLIER
+  BOTH
+}
+
+enum FactoryStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_MORE_INFO
+  VERIFIED
+  REJECTED
+  EXPIRED
+  REVOKED
+}
+
+enum VerificationType {
+  BUSINESS_IDENTITY
+  TAX_COMPLIANCE
+  IMPORT_EXPORT_LICENSE
+  FACTORY_AUDIT
+  BANK_ACCOUNT
+  SANCTIONS_SCREENING
+}
+
+enum VerificationDocumentType {
+  CERTIFICATE_OF_INCORPORATION
+  GST_CERTIFICATE
+  VAT_CERTIFICATE
+  IEC_CERTIFICATE
+  TAX_REGISTRATION
+  ISO_CERTIFICATE
+  EXPORT_LICENSE
+  IMPORT_LICENSE
+  BUSINESS_LICENSE
+  UTILITY_BILL
+  BANK_LETTER
+  FACTORY_AUDIT_REPORT
+  OTHER
+}
+
+enum VerificationDecision {
+  APPROVED
+  REJECTED
+  NEEDS_MORE_INFO
+  ESCALATED
+  REVOKED
+}
+
+enum RiskTier {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+  UNASSESSED
+}
+
+enum BankVerificationStatus {
+  NOT_SUBMITTED
+  PENDING_PROVIDER
+  VERIFIED
+  FAILED
+  EXPIRED
+  REVOKED
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DataProvenanceSource {
+  HUMAN
+  AI_SUGGESTED
+  IMPORTED
+  VERIFIED_REGISTRY
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum HsCodeStatus {
+  UNASSIGNED
+  CANDIDATE
+  HUMAN_REVIEW_REQUIRED
+  VERIFIED
+  REJECTED
+}
+
+enum ProductMediaType {
+  IMAGE
+  VIDEO
+  MODEL_3D
+  BROCHURE
+  TECHNICAL_SHEET
+}
+
+enum CapacityPeriod {
+  DAY
+  WEEK
+  MONTH
+  QUARTER
+  YEAR
+}
+
+enum FileVisibility {
+  PRIVATE
+  ORGANIZATION
+  AUTHENTICATED
+  PUBLIC
+}
+
+enum FileScanStatus {
+  PENDING
+  CLEAN
+  QUARANTINED
+  FAILED
+  SKIPPED
+}
+
+enum FileAssetStatus {
+  PENDING_UPLOAD
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  WEBHOOK
+  PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum AuditActorType {
+  USER
+  SERVICE
+  SYSTEM
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum UnitDimension {
+  COUNT
+  WEIGHT
+  LENGTH
+  AREA
+  VOLUME
+  PACKAGING
+  TIME
+  ENERGY
+  OTHER
+}
+
+// =============================================================================
+// Shared Reference Data
+// =============================================================================
+
+model Country {
+  code        String   @id @db.Char(2) // ISO 3166-1 alpha-2
+  alpha3Code  String   @unique @map("alpha3_code") @db.Char(3)
+  numericCode String?  @map("numeric_code") @db.Char(3)
+  name        String   @db.VarChar(120)
+  region      String?  @db.VarChar(64)
+  subRegion   String?  @map("sub_region") @db.VarChar(64)
+  dialCode    String?  @map("dial_code") @db.VarChar(16)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organizationsPrimary       Organization[]              @relation("OrganizationPrimaryCountry")
+  organizationAddresses      OrganizationAddress[]
+  organizationIdentifiers    OrganizationIdentifier[]
+  organizationTradeCountries OrganizationTradeCountry[]
+  factories                  Factory[]
+  bankReferences             BankVerificationReference[]
+  productsOrigin             Product[]                   @relation("ProductCountryOfOrigin")
+
+  @@index([isActive, name])
+  @@map("countries")
+}
+
+model Currency {
+  code       String   @id @db.Char(3) // ISO 4217
+  name       String   @db.VarChar(80)
+  symbol     String   @db.VarChar(12)
+  minorUnits Int      @default(2) @map("minor_units") @db.SmallInt
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organizationsDefault Organization[]              @relation("OrganizationDefaultCurrency")
+  tradeProfiles        OrganizationTradeProfile[]
+  bankReferences       BankVerificationReference[]
+  products             Product[]
+  productPricingTiers  ProductPricingTier[]
+
+  @@index([isActive, code])
+  @@map("currencies")
+}
+
+model UnitOfMeasure {
+  code      String        @id @db.VarChar(24) // e.g., PCS, KG, MT, BOX, CTN, MTR
+  name      String        @db.VarChar(80)
+  symbol    String        @db.VarChar(16)
+  dimension UnitDimension @default(COUNT)
+  isActive  Boolean       @default(true) @map("is_active")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  products             Product[]
+  productSpecs         ProductSpecification[]
+  productPackagingList ProductPackaging[]
+
+  @@index([dimension, isActive])
+  @@map("units_of_measure")
+}
+
+// =============================================================================
+// Identity & Access Management
+// =============================================================================
+
+model User {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String     @unique @db.VarChar(255) // Normalized lowercase
+  passwordHash        String?    @map("password_hash") @db.VarChar(255)
+  status              UserStatus @default(PENDING_VERIFICATION)
+  isDemoData          Boolean    @default(false) @map("is_demo_data")
+  emailVerifiedAt     DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  lastLoginAt         DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  failedLoginAttempts Int        @default(0) @map("failed_login_attempts") @db.SmallInt
+  lockedUntil         DateTime?  @map("locked_until") @db.Timestamptz(3)
+  archivedAt          DateTime?  @map("archived_at") @db.Timestamptz(3)
+  deletedAt           DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile                   UserProfile?
+  memberships               OrganizationMembership[] @relation("MembershipUser")
+  membershipsInvited        OrganizationMembership[] @relation("MembershipInvitedBy")
+  membershipRolesAssigned   MembershipRole[]         @relation("MembershipRoleAssignedBy")
+  invitationsSent           OrganizationInvitation[] @relation("InvitationInvitedBy")
+  invitationsAccepted       OrganizationInvitation[] @relation("InvitationAcceptedBy")
+  refreshTokens             RefreshToken[]
+  emailVerificationTokens   EmailVerificationToken[]
+  passwordResetTokens       PasswordResetToken[]
+  verificationReviews       VerificationReview[]     @relation("VerificationReviewer")
+  uploadedFiles             FileAsset[]              @relation("FileUploadedBy")
+  notifications             Notification[]
+  auditLogs                 AuditLog[]               @relation("AuditActorUser")
+  idempotencyRecords        IdempotencyRecord[]
+  hsCodeReviews             ProductHsCodeCandidate[] @relation("HsCodeCandidateReviewer")
+  productHsReviews          Product[]                @relation("ProductHsReviewer")
+  productDescriptionReviews Product[]                @relation("ProductDescriptionReviewer")
+
+  @@index([status, archivedAt])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model UserProfile {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @unique @map("user_id") @db.Uuid
+  firstName    String   @map("first_name") @db.VarChar(80)
+  lastName     String   @map("last_name") @db.VarChar(80)
+  displayName  String?  @map("display_name") @db.VarChar(160)
+  phone        String?  @db.VarChar(32)
+  jobTitle     String?  @map("job_title") @db.VarChar(120)
+  locale       String   @default("en-US") @db.VarChar(16)
+  timezone     String   @default("UTC") @db.VarChar(64)
+  avatarFileId String?  @map("avatar_file_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarFile FileAsset? @relation("UserProfileAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+
+  @@map("user_profiles")
+}
+
+model Role {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String    @unique @db.VarChar(64) // e.g., PLATFORM_ADMIN, ORG_OWNER, ORG_BUYER
+  name        String    @db.VarChar(120)
+  description String?   @db.Text
+  scope       RoleScope
+  isSystem    Boolean   @default(false) @map("is_system")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  rolePermissions RolePermission[]
+  membershipRoles MembershipRole[]
+  invitations     OrganizationInvitation[]
+
+  @@index([scope])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique @db.VarChar(100) // e.g., product:publish, org:manage_members
+  module      String   @db.VarChar(48)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  grantedAt    DateTime @default(now()) @map("granted_at") @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model OrganizationMembership {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  status          MembershipStatus @default(ACTIVE)
+  isDefault       Boolean          @default(false) @map("is_default")
+  invitedByUserId String?          @map("invited_by_user_id") @db.Uuid
+  joinedAt        DateTime?        @map("joined_at") @db.Timestamptz(3)
+  removedAt       DateTime?        @map("removed_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User             @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy    User?            @relation("MembershipInvitedBy", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  roles        MembershipRole[]
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+  @@index([organizationId, status])
+  @@map("organization_memberships")
+}
+
+model MembershipRole {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId     String   @map("membership_id") @db.Uuid
+  roleId           String   @map("role_id") @db.Uuid
+  assignedByUserId String?  @map("assigned_by_user_id") @db.Uuid
+  assignedAt       DateTime @default(now()) @map("assigned_at") @db.Timestamptz(3)
+
+  membership OrganizationMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role       Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy User?                  @relation("MembershipRoleAssignedBy", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([membershipId, roleId])
+  @@index([roleId])
+  @@map("membership_roles")
+}
+
+model OrganizationInvitation {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String           @map("organization_id") @db.Uuid
+  email            String           @db.VarChar(255)
+  roleId           String           @map("role_id") @db.Uuid
+  tokenHash        String           @unique @map("token_hash") @db.VarChar(128)
+  status           InvitationStatus @default(PENDING)
+  invitedByUserId  String?          @map("invited_by_user_id") @db.Uuid
+  acceptedByUserId String?          @map("accepted_by_user_id") @db.Uuid
+  expiresAt        DateTime         @map("expires_at") @db.Timestamptz(3)
+  acceptedAt       DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  revokedAt        DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy    User?        @relation("InvitationInvitedBy", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  acceptedBy   User?        @relation("InvitationAcceptedBy", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([email, status])
+  @@index([expiresAt])
+  @@map("organization_invitations")
+}
+
+model RefreshToken {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  sessionId         String    @map("session_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.VarChar(128)
+  deviceInfo        String?   @map("device_info") @db.VarChar(255)
+  ipAddress         String?   @map("ip_address") @db.VarChar(64)
+  userAgent         String?   @map("user_agent") @db.VarChar(512)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  email      String    @db.VarChar(255)
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash") @db.VarChar(128)
+  requestedIp String?   @map("requested_ip") @db.VarChar(64)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+// =============================================================================
+// Business Registration & Verification
+// =============================================================================
+
+model Organization {
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legalName           String             @map("legal_name") @db.VarChar(200)
+  tradeName           String?            @map("trade_name") @db.VarChar(200)
+  slug                String             @unique @db.VarChar(120)
+  organizationType    OrganizationType   @default(TRADING_COMPANY) @map("organization_type")
+  status              OrganizationStatus @default(DRAFT)
+  primaryCountryCode  String             @map("primary_country_code") @db.Char(2)
+  defaultCurrencyCode String             @default("USD") @map("default_currency_code") @db.Char(3)
+  websiteUrl          String?            @map("website_url") @db.VarChar(255)
+  contactEmail        String?            @map("contact_email") @db.VarChar(255)
+  contactPhone        String?            @map("contact_phone") @db.VarChar(32)
+  logoFileId          String?            @map("logo_file_id") @db.Uuid
+  description         String?            @db.Text
+  isBuyer             Boolean            @default(false) @map("is_buyer")
+  isSupplier          Boolean            @default(false) @map("is_supplier")
+  isDemoData          Boolean            @default(false) @map("is_demo_data")
+  verificationStatus  VerificationStatus @default(NOT_STARTED) @map("verification_status")
+  verifiedAt          DateTime?          @map("verified_at") @db.Timestamptz(3)
+  archivedAt          DateTime?          @map("archived_at") @db.Timestamptz(3)
+  deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  primaryCountry  Country    @relation("OrganizationPrimaryCountry", fields: [primaryCountryCode], references: [code], onDelete: Restrict)
+  defaultCurrency Currency   @relation("OrganizationDefaultCurrency", fields: [defaultCurrencyCode], references: [code], onDelete: Restrict)
+  logoFile        FileAsset? @relation("OrganizationLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+
+  memberships             OrganizationMembership[]
+  invitations             OrganizationInvitation[]
+  addresses               OrganizationAddress[]
+  identifiers             OrganizationIdentifier[]
+  tradeProfile            OrganizationTradeProfile?
+  tradeCountries          OrganizationTradeCountry[]
+  categories              OrganizationCategory[]
+  factories               Factory[]
+  verifications           BusinessVerification[]
+  verificationDocuments   VerificationDocument[]
+  bankReferences          BankVerificationReference[]
+  products                Product[]
+  productHsCodeCandidates ProductHsCodeCandidate[]
+  productSpecifications   ProductSpecification[]
+  productMedia            ProductMedia[]
+  productCertificates     ProductCertificate[]
+  productPackagings       ProductPackaging[]
+  productPricingTiers     ProductPricingTier[]
+  fileAssets              FileAsset[]                 @relation("OrganizationFiles")
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+  idempotencyRecords      IdempotencyRecord[]
+
+  @@index([status, verificationStatus])
+  @@index([primaryCountryCode, status])
+  @@index([isBuyer, isSupplier, status])
+  @@index([archivedAt])
+  @@map("organizations")
+}
+
+model OrganizationAddress {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  addressType    AddressType @default(REGISTERED_OFFICE) @map("address_type")
+  label          String?     @db.VarChar(80)
+  line1          String      @db.VarChar(200)
+  line2          String?     @db.VarChar(200)
+  city           String      @db.VarChar(100)
+  stateProvince  String?     @map("state_province") @db.VarChar(100)
+  postalCode     String?     @map("postal_code") @db.VarChar(32)
+  countryCode    String      @map("country_code") @db.Char(2)
+  isPrimary      Boolean     @default(false) @map("is_primary")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  country      Country      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+
+  @@index([organizationId, addressType])
+  @@index([countryCode])
+  @@map("organization_addresses")
+}
+
+model OrganizationIdentifier {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String             @map("organization_id") @db.Uuid
+  identifierType     IdentifierType     @map("identifier_type")
+  identifierValue    String             @map("identifier_value") @db.VarChar(100)
+  issuingCountryCode String             @map("issuing_country_code") @db.Char(2)
+  issuingAuthority   String?            @map("issuing_authority") @db.VarChar(160)
+  verificationStatus VerificationStatus @default(NOT_STARTED) @map("verification_status")
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(3)
+  expiresAt          DateTime?          @map("expires_at") @db.Timestamptz(3)
+  fileAssetId        String?            @map("file_asset_id") @db.Uuid
+  isDemoData         Boolean            @default(false) @map("is_demo_data")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  issuingCountry Country      @relation(fields: [issuingCountryCode], references: [code], onDelete: Restrict)
+  fileAsset      FileAsset?   @relation(fields: [fileAssetId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, identifierType, issuingCountryCode])
+  @@unique([identifierType, issuingCountryCode, identifierValue])
+  @@index([organizationId, verificationStatus])
+  @@map("organization_identifiers")
+}
+
+model OrganizationTradeProfile {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String   @unique @map("organization_id") @db.Uuid
+  yearEstablished        Int?     @map("year_established") @db.SmallInt
+  employeeCountRange     String?  @map("employee_count_range") @db.VarChar(32)
+  annualTurnoverRange    String?  @map("annual_turnover_range") @db.VarChar(48)
+  annualTurnoverCurrency String?  @map("annual_turnover_currency") @db.Char(3)
+  exportExperienceYears  Int?     @map("export_experience_years") @db.SmallInt
+  incotermsSupported     String[] @default([]) @map("incoterms_supported")
+  paymentTermsSupported  String[] @default([]) @map("payment_terms_supported")
+  languagesSupported     String[] @default([]) @map("languages_supported")
+  exportMarketsSummary   String?  @map("export_markets_summary") @db.Text
+  importMarketsSummary   String?  @map("import_markets_summary") @db.Text
+  certificationsSummary  String?  @map("certifications_summary") @db.Text
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  currency     Currency?    @relation(fields: [annualTurnoverCurrency], references: [code], onDelete: Restrict)
+
+  @@map("organization_trade_profiles")
+}
+
+model OrganizationTradeCountry {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  countryCode    String         @map("country_code") @db.Char(2)
+  direction      TradeDirection
+  priority       Int            @default(0) @db.SmallInt
+  notes          String?        @db.VarChar(255)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  country      Country      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+
+  @@unique([organizationId, countryCode, direction])
+  @@index([countryCode, direction])
+  @@map("organization_trade_countries")
+}
+
+model OrganizationCategory {
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  categoryId     String                   @map("category_id") @db.Uuid
+  role           OrganizationCategoryRole @default(BOTH)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category     ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, categoryId, role])
+  @@index([categoryId, role])
+  @@map("organization_categories")
+}
+
+model Factory {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String        @map("organization_id") @db.Uuid
+  name                  String        @db.VarChar(160)
+  factoryCode           String?       @map("factory_code") @db.VarChar(64)
+  addressLine1          String        @map("address_line_1") @db.VarChar(200)
+  addressLine2          String?       @map("address_line_2") @db.VarChar(200)
+  city                  String        @db.VarChar(100)
+  stateProvince         String?       @map("state_province") @db.VarChar(100)
+  postalCode            String?       @map("postal_code") @db.VarChar(32)
+  countryCode           String        @map("country_code") @db.Char(2)
+  areaSqMeters          Decimal?      @map("area_sq_meters") @db.Decimal(14, 2)
+  productionLines       Int?          @map("production_lines") @db.SmallInt
+  workforceCount        Int?          @map("workforce_count")
+  capacitySummary       String?       @map("capacity_summary") @db.Text
+  certificationsSummary String?       @map("certifications_summary") @db.Text
+  status                FactoryStatus @default(ACTIVE)
+  archivedAt            DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  country      Country      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+
+  @@unique([organizationId, factoryCode])
+  @@index([organizationId, status])
+  @@index([countryCode])
+  @@map("factories")
+}
+
+model BusinessVerification {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String             @map("organization_id") @db.Uuid
+  verificationType VerificationType   @map("verification_type")
+  status           VerificationStatus @default(DRAFT)
+  riskTier         RiskTier           @default(UNASSESSED) @map("risk_tier")
+  version          Int                @default(1) @db.SmallInt
+  submittedAt      DateTime?          @map("submitted_at") @db.Timestamptz(3)
+  reviewedAt       DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  expiresAt        DateTime?          @map("expires_at") @db.Timestamptz(3)
+  notes            String?            @db.Text
+  isDemoData       Boolean            @default(false) @map("is_demo_data")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents      VerificationDocument[]
+  reviews        VerificationReview[]
+  bankReferences BankVerificationReference[]
+
+  @@index([organizationId, verificationType, status])
+  @@index([status, submittedAt])
+  @@map("business_verifications")
+}
+
+model VerificationDocument {
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  verificationId String                   @map("verification_id") @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  fileAssetId    String                   @map("file_asset_id") @db.Uuid
+  documentType   VerificationDocumentType @map("document_type")
+  documentNumber String?                  @map("document_number") @db.VarChar(120)
+  issuedBy       String?                  @map("issued_by") @db.VarChar(160)
+  issuedAt       DateTime?                @map("issued_at") @db.Timestamptz(3)
+  expiresAt      DateTime?                @map("expires_at") @db.Timestamptz(3)
+  status         ReviewStatus             @default(PENDING)
+  reviewNotes    String?                  @map("review_notes") @db.Text
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  verification BusinessVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fileAsset    FileAsset            @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, verificationId])
+  @@index([status])
+  @@map("verification_documents")
+}
+
+model VerificationReview {
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  verificationId    String               @map("verification_id") @db.Uuid
+  reviewerUserId    String?              @map("reviewer_user_id") @db.Uuid
+  decision          VerificationDecision
+  rationale         String?              @db.Text
+  checklistSnapshot Json?                @map("checklist_snapshot")
+  reviewedAt        DateTime             @default(now()) @map("reviewed_at") @db.Timestamptz(3)
+
+  verification BusinessVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  reviewer     User?                @relation("VerificationReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+
+  @@index([verificationId, reviewedAt])
+  @@index([reviewerUserId])
+  @@map("verification_reviews")
+}
+
+// Stores ONLY verification status and safe provider reference tokens.
+// Raw bank account numbers, routing credentials, PINs, or secrets are FORBIDDEN.
+model BankVerificationReference {
+  id                  String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String                 @map("organization_id") @db.Uuid
+  verificationId      String?                @map("verification_id") @db.Uuid
+  providerName        String                 @map("provider_name") @db.VarChar(80)
+  providerReferenceId String                 @map("provider_reference_id") @db.VarChar(160)
+  accountHolderName   String                 @map("account_holder_name") @db.VarChar(160)
+  bankName            String?                @map("bank_name") @db.VarChar(160)
+  countryCode         String                 @map("country_code") @db.Char(2)
+  currencyCode        String                 @map("currency_code") @db.Char(3)
+  accountLast4        String?                @map("account_last4") @db.Char(4)
+  verificationStatus  BankVerificationStatus @default(NOT_SUBMITTED) @map("verification_status")
+  verifiedAt          DateTime?              @map("verified_at") @db.Timestamptz(3)
+  failureReason       String?                @map("failure_reason") @db.VarChar(255)
+  isDemoData          Boolean                @default(false) @map("is_demo_data")
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  verification BusinessVerification? @relation(fields: [verificationId], references: [id], onDelete: SetNull)
+  country      Country               @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  currency     Currency              @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  @@unique([providerName, providerReferenceId])
+  @@index([organizationId, verificationStatus])
+  @@map("bank_verification_references")
+}
+
+// =============================================================================
+// Product Catalog
+// =============================================================================
+
+model ProductCategory {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parentId         String?   @map("parent_id") @db.Uuid
+  code             String    @unique @db.VarChar(64)
+  slug             String    @unique @db.VarChar(120)
+  name             String    @db.VarChar(160)
+  description      String?   @db.Text
+  level            Int       @default(0) @db.SmallInt
+  sortOrder        Int       @default(0) @map("sort_order")
+  defaultHsChapter String?   @map("default_hs_chapter") @db.VarChar(4)
+  isActive         Boolean   @default(true) @map("is_active")
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent                 ProductCategory?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children               ProductCategory[]      @relation("CategoryHierarchy")
+  products               Product[]
+  organizationCategories OrganizationCategory[]
+
+  @@index([parentId, sortOrder])
+  @@index([isActive, level])
+  @@map("product_categories")
+}
+
+model Product {
+  id                          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId              String               @map("organization_id") @db.Uuid
+  categoryId                  String               @map("category_id") @db.Uuid
+  sku                         String               @db.VarChar(80)
+  slug                        String               @db.VarChar(160)
+  name                        String               @db.VarChar(220)
+  shortDescription            String?              @map("short_description") @db.VarChar(500)
+  description                 String?              @db.Text
+  internationalDescription    String?              @map("international_description") @db.Text
+  descriptionSource           DataProvenanceSource @default(HUMAN) @map("description_source")
+  descriptionModelVersion     String?              @map("description_model_version") @db.VarChar(80)
+  descriptionReviewedByUserId String?              @map("description_reviewed_by_user_id") @db.Uuid
+  descriptionReviewedAt       DateTime?            @map("description_reviewed_at") @db.Timestamptz(3)
+
+  // Authoritative HS code after review (candidates live in ProductHsCodeCandidate)
+  hsCode                 String?               @map("hs_code") @db.VarChar(12)
+  hsCodeStatus           HsCodeStatus          @default(UNASSIGNED) @map("hs_code_status")
+  hsCodeSource           DataProvenanceSource? @map("hs_code_source")
+  hsCodeConfidence       Decimal?              @map("hs_code_confidence") @db.Decimal(5, 4)
+  hsCodeReviewedByUserId String?               @map("hs_code_reviewed_by_user_id") @db.Uuid
+  hsCodeReviewedAt       DateTime?             @map("hs_code_reviewed_at") @db.Timestamptz(3)
+
+  keywords       String[] @default([])
+  seoTitle       String?  @map("seo_title") @db.VarChar(160)
+  seoDescription String?  @map("seo_description") @db.VarChar(320)
+
+  countryOfOriginCode String   @map("country_of_origin_code") @db.Char(2)
+  moqQuantity         Decimal  @map("moq_quantity") @db.Decimal(18, 4)
+  unitOfMeasureCode   String   @map("unit_of_measure_code") @db.VarChar(24)
+  currencyCode        String   @map("currency_code") @db.Char(3)
+  unitPriceMin        Decimal? @map("unit_price_min") @db.Decimal(18, 4)
+  unitPriceMax        Decimal? @map("unit_price_max") @db.Decimal(18, 4)
+
+  productionCapacityQty    Decimal?        @map("production_capacity_qty") @db.Decimal(18, 4)
+  productionCapacityPeriod CapacityPeriod? @map("production_capacity_period")
+  leadTimeMinDays          Int?            @map("lead_time_min_days")
+  leadTimeMaxDays          Int?            @map("lead_time_max_days")
+
+  status      ProductStatus @default(DRAFT)
+  isDemoData  Boolean       @default(false) @map("is_demo_data")
+  publishedAt DateTime?     @map("published_at") @db.Timestamptz(3)
+  archivedAt  DateTime?     @map("archived_at") @db.Timestamptz(3)
+  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization          Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category              ProductCategory          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  countryOfOrigin       Country                  @relation("ProductCountryOfOrigin", fields: [countryOfOriginCode], references: [code], onDelete: Restrict)
+  unitOfMeasure         UnitOfMeasure            @relation(fields: [unitOfMeasureCode], references: [code], onDelete: Restrict)
+  currency              Currency                 @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  hsCodeReviewedBy      User?                    @relation("ProductHsReviewer", fields: [hsCodeReviewedByUserId], references: [id], onDelete: SetNull)
+  descriptionReviewedBy User?                    @relation("ProductDescriptionReviewer", fields: [descriptionReviewedByUserId], references: [id], onDelete: SetNull)
+  hsCodeCandidates      ProductHsCodeCandidate[]
+  specifications        ProductSpecification[]
+  media                 ProductMedia[]
+  certificates          ProductCertificate[]
+  packagingOptions      ProductPackaging[]
+  pricingTiers          ProductPricingTier[]
+
+  @@unique([organizationId, sku])
+  @@unique([organizationId, slug])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, categoryId, status])
+  @@index([categoryId, status])
+  @@index([hsCode, status])
+  @@index([countryOfOriginCode, status])
+  @@map("products")
+}
+
+// Tracks all candidate HS codes (human or AI-suggested) with provenance and human review.
+model ProductHsCodeCandidate {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId        String               @map("product_id") @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  hsCode           String               @map("hs_code") @db.VarChar(12)
+  description      String?              @db.Text
+  source           DataProvenanceSource
+  sourceReference  String?              @map("source_reference") @db.VarChar(255)
+  modelVersion     String?              @map("model_version") @db.VarChar(80)
+  confidence       Decimal?             @db.Decimal(5, 4) // 0.0000 - 1.0000
+  reviewStatus     ReviewStatus         @default(PENDING) @map("review_status")
+  reviewedByUserId String?              @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?            @map("reviewed_at") @db.Timestamptz(3)
+  reviewNotes      String?              @map("review_notes") @db.Text
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation("HsCodeCandidateReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([productId, hsCode, source])
+  @@index([organizationId, reviewStatus])
+  @@index([productId, reviewStatus])
+  @@map("product_hs_code_candidates")
+}
+
+model ProductSpecification {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  groupName         String?  @map("group_name") @db.VarChar(80)
+  specKey           String   @map("spec_key") @db.VarChar(100)
+  specValue         String   @map("spec_value") @db.VarChar(500)
+  unitOfMeasureCode String?  @map("unit_of_measure_code") @db.VarChar(24)
+  sortOrder         Int      @default(0) @map("sort_order")
+  isFilterable      Boolean  @default(false) @map("is_filterable")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitOfMeasure UnitOfMeasure? @relation(fields: [unitOfMeasureCode], references: [code], onDelete: Restrict)
+
+  @@index([organizationId, productId, sortOrder])
+  @@index([specKey, isFilterable])
+  @@map("product_specifications")
+}
+
+model ProductMedia {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId      String           @map("product_id") @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  fileAssetId    String           @map("file_asset_id") @db.Uuid
+  mediaType      ProductMediaType @default(IMAGE) @map("media_type")
+  altText        String?          @map("alt_text") @db.VarChar(255)
+  caption        String?          @db.VarChar(500)
+  sortOrder      Int              @default(0) @map("sort_order")
+  isPrimary      Boolean          @default(false) @map("is_primary")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fileAsset    FileAsset    @relation(fields: [fileAssetId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, fileAssetId])
+  @@index([organizationId, productId, sortOrder])
+  @@index([productId, mediaType])
+  @@map("product_media")
+}
+
+model ProductCertificate {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId          String             @map("product_id") @db.Uuid
+  organizationId     String             @map("organization_id") @db.Uuid
+  fileAssetId        String?            @map("file_asset_id") @db.Uuid
+  certificateType    String             @map("certificate_type") @db.VarChar(100)
+  certificateNumber  String?            @map("certificate_number") @db.VarChar(120)
+  issuingBody        String?            @map("issuing_body") @db.VarChar(160)
+  issuedAt           DateTime?          @map("issued_at") @db.Timestamptz(3)
+  expiresAt          DateTime?          @map("expires_at") @db.Timestamptz(3)
+  verificationStatus VerificationStatus @default(NOT_STARTED) @map("verification_status")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fileAsset    FileAsset?   @relation(fields: [fileAssetId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, productId])
+  @@index([verificationStatus, expiresAt])
+  @@map("product_certificates")
+}
+
+model ProductPackaging {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  packagingType     String   @map("packaging_type") @db.VarChar(80) // e.g., Export Carton, Pallet
+  unitsPerPackage   Decimal  @map("units_per_package") @db.Decimal(18, 4)
+  unitOfMeasureCode String   @map("unit_of_measure_code") @db.VarChar(24)
+  netWeightKg       Decimal? @map("net_weight_kg") @db.Decimal(14, 4)
+  grossWeightKg     Decimal? @map("gross_weight_kg") @db.Decimal(14, 4)
+  lengthCm          Decimal? @map("length_cm") @db.Decimal(10, 2)
+  widthCm           Decimal? @map("width_cm") @db.Decimal(10, 2)
+  heightCm          Decimal? @map("height_cm") @db.Decimal(10, 2)
+  volumeCbm         Decimal? @map("volume_cbm") @db.Decimal(12, 4)
+  notes             String?  @db.Text
+  isDefault         Boolean  @default(false) @map("is_default")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product       Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitOfMeasure UnitOfMeasure @relation(fields: [unitOfMeasureCode], references: [code], onDelete: Restrict)
+
+  @@index([organizationId, productId])
+  @@map("product_packaging")
+}
+
+model ProductPricingTier {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId      String    @map("product_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  minQuantity    Decimal   @map("min_quantity") @db.Decimal(18, 4)
+  maxQuantity    Decimal?  @map("max_quantity") @db.Decimal(18, 4)
+  unitPrice      Decimal   @map("unit_price") @db.Decimal(18, 4)
+  currencyCode   String    @map("currency_code") @db.Char(3)
+  incoterm       String?   @db.VarChar(8) // e.g., FOB, CIF, EXW, DDP
+  validFrom      DateTime? @map("valid_from") @db.Timestamptz(3)
+  validUntil     DateTime? @map("valid_until") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  currency     Currency     @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+
+  @@index([organizationId, productId, minQuantity])
+  @@map("product_pricing_tiers")
+}
+
+// =============================================================================
+// Shared Platform Services
+// =============================================================================
+
+model FileAsset {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String?         @map("organization_id") @db.Uuid
+  uploadedByUserId String?         @map("uploaded_by_user_id") @db.Uuid
+  storageProvider  String          @default("S3") @map("storage_provider") @db.VarChar(32)
+  bucket           String          @db.VarChar(120)
+  objectKey        String          @map("object_key") @db.VarChar(512)
+  originalFilename String          @map("original_filename") @db.VarChar(255)
+  mimeType         String          @map("mime_type") @db.VarChar(120)
+  sizeBytes        BigInt          @map("size_bytes")
+  checksumSha256   String?         @map("checksum_sha256") @db.Char(64)
+  visibility       FileVisibility  @default(PRIVATE)
+  scanStatus       FileScanStatus  @default(PENDING) @map("scan_status")
+  status           FileAssetStatus @default(PENDING_UPLOAD)
+  isDemoData       Boolean         @default(false) @map("is_demo_data")
+  archivedAt       DateTime?       @map("archived_at") @db.Timestamptz(3)
+  deletedAt        DateTime?       @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation("OrganizationFiles", fields: [organizationId], references: [id], onDelete: SetNull)
+  uploadedBy   User?         @relation("FileUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+
+  userAvatars             UserProfile[]            @relation("UserProfileAvatar")
+  organizationLogos       Organization[]           @relation("OrganizationLogo")
+  organizationIdentifiers OrganizationIdentifier[]
+  verificationDocuments   VerificationDocument[]
+  productMedia            ProductMedia[]
+  productCertificates     ProductCertificate[]
+
+  @@unique([bucket, objectKey])
+  @@index([organizationId, status, createdAt])
+  @@index([uploadedByUserId])
+  @@map("file_assets")
+}
+
+model Notification {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String?             @map("organization_id") @db.Uuid
+  recipientUserId String              @map("recipient_user_id") @db.Uuid
+  channel         NotificationChannel @default(IN_APP)
+  type            String              @db.VarChar(80)
+  title           String              @db.VarChar(200)
+  body            String              @db.Text
+  payload         Json?
+  status          NotificationStatus  @default(PENDING)
+  readAt          DateTime?           @map("read_at") @db.Timestamptz(3)
+  sentAt          DateTime?           @map("sent_at") @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipient    User          @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, readAt, createdAt])
+  @@index([organizationId, type, createdAt])
+  @@map("notifications")
+}
+
+// Append-only audit trail (application layer MUST forbid UPDATE/DELETE in production).
+model AuditLog {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?        @map("organization_id") @db.Uuid
+  actorUserId    String?        @map("actor_user_id") @db.Uuid
+  actorType      AuditActorType @default(USER) @map("actor_type")
+  actorService   String?        @map("actor_service") @db.VarChar(80)
+  requestId      String?        @map("request_id") @db.VarChar(64)
+  action         String         @db.VarChar(100) // e.g., organization.verified, product.published
+  entityType     String         @map("entity_type") @db.VarChar(80)
+  entityId       String?        @map("entity_id") @db.VarChar(120)
+  beforeState    Json?          @map("before_state")
+  afterState     Json?          @map("after_state")
+  ipAddress      String?        @map("ip_address") @db.VarChar(64)
+  userAgent      String?        @map("user_agent") @db.VarChar(512)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actorUser    User?         @relation("AuditActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([requestId])
+  @@map("audit_logs")
+}
+
+model IdempotencyRecord {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?           @map("organization_id") @db.Uuid
+  userId         String?           @map("user_id") @db.Uuid
+  scope          String            @db.VarChar(100) // e.g., POST:/api/v1/products
+  idempotencyKey String            @map("idempotency_key") @db.VarChar(128)
+  requestHash    String            @map("request_hash") @db.Char(64)
+  status         IdempotencyStatus @default(IN_PROGRESS)
+  responseStatus Int?              @map("response_status") @db.SmallInt
+  responseBody   Json?             @map("response_body")
+  expiresAt      DateTime          @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([scope, idempotencyKey])
+  @@index([expiresAt])
+  @@index([organizationId, createdAt])
+  @@map("idempotency_records")
+}

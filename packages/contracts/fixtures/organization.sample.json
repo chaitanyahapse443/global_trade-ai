@@ -1,0 +1,48 @@
+{
+  "_notice": "FICTIONAL SAMPLE FIXTURE FOR MEMBER 4 UI INTEGRATION ONLY — NOT LIVE API DATA",
+  "success": true,
+  "data": {
+    "id": "20000000-0000-4000-8000-000000000002",
+    "legalName": "DEMO Kaveri Textiles Pvt Ltd",
+    "tradeName": "DEMO Kaveri Textiles",
+    "slug": "demo-kaveri-textiles",
+    "organizationType": "MANUFACTURER",
+    "status": "ACTIVE",
+    "primaryCountryCode": "IN",
+    "defaultCurrencyCode": "USD",
+    "websiteUrl": "https://demo-kaveri-textiles.example.test",
+    "contactEmail": "exports@demo-kaveri-textiles.example.test",
+    "isBuyer": true,
+    "isSupplier": true,
+    "isDemoData": true,
+    "verificationStatus": "VERIFIED",
+    "verifiedAt": "2026-12-01T09:00:00.000Z",
+    "identifiers": [
+      {
+        "identifierType": "GST",
+        "identifierValue": "DEMO-GST-29ABCDE1234F1Z5",
+        "issuingCountryCode": "IN",
+        "verificationStatus": "VERIFIED"
+      },
+      {
+        "identifierType": "IEC",
+        "identifierValue": "DEMO-IEC-0123456789",
+        "issuingCountryCode": "IN",
+        "verificationStatus": "VERIFIED"
+      }
+    ],
+    "tradeProfile": {
+      "yearEstablished": 2012,
+      "employeeCountRange": "201-500",
+      "annualTurnoverRange": "10M-50M",
+      "annualTurnoverCurrency": "USD",
+      "incotermsSupported": ["FOB", "CIF", "EXW"],
+      "paymentTermsSupported": ["LC", "TT_30_70"],
+      "languagesSupported": ["en", "ta", "hi"]
+    }
+  },
+  "meta": {
+    "requestId": "00000000-0000-4000-8000-0000000000aa",
+    "timestamp": "2026-12-24T10:00:00.000Z"
+  }
+}

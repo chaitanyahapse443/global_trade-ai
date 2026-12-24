@@ -1,0 +1,35 @@
+{
+  "_notice": "FICTIONAL SAMPLE FIXTURE FOR MEMBER 4 AUTH RESPONSE SHAPE (PHASE 2)",
+  "success": true,
+  "data": {
+    "user": {
+      "id": "10000000-0000-4000-8000-000000000010",
+      "email": "buyer.owner@demo-northstar.example.test",
+      "status": "ACTIVE",
+      "profile": {
+        "firstName": "Aarav",
+        "lastName": "Mehta",
+        "displayName": "DEMO Aarav Mehta",
+        "locale": "en-US",
+        "timezone": "America/New_York"
+      },
+      "memberships": [
+        {
+          "organizationId": "20000000-0000-4000-8000-000000000001",
+          "organizationName": "DEMO Northstar Retail Imports LLC",
+          "roles": ["ORG_OWNER", "ORG_BUYER"],
+          "isDefault": true
+        }
+      ]
+    },
+    "tokens": {
+      "tokenType": "Bearer",
+      "accessToken": "<short-lived-jwt-issued-by-phase-2-auth>",
+      "expiresInSeconds": 900
+    }
+  },
+  "meta": {
+    "requestId": "00000000-0000-4000-8000-0000000000dd",
+    "timestamp": "2026-12-24T10:00:00.000Z"
+  }
+}
