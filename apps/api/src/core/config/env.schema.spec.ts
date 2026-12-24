@@ -14,9 +14,15 @@ describe('validateEnv', () => {
     expect(config.CORS_ALLOWED_ORIGINS.length).toBeGreaterThan(0);
   });
 
-  it('disables Swagger by default in production', () => {
-    const config = validateEnv({ ...baseEnv, NODE_ENV: 'production' });
+  it('disables Swagger by default in production and requires strong JWT secret', () => {
+    expect(() => validateEnv({ ...baseEnv, NODE_ENV: 'production' })).toThrow(/JWT_ACCESS_SECRET/);
+    const config = validateEnv({
+      ...baseEnv,
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a_very_strong_random_production_secret_with_at_least_32_chars',
+    });
     expect(config.SWAGGER_ENABLED).toBe(false);
+    expect(config.AUTH_COOKIE_SECURE).toBe(true);
   });
 
   it('throws when DATABASE_URL is missing or invalid', () => {

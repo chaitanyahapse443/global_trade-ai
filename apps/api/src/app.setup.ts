@@ -1,7 +1,8 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ForbiddenException, INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { NextFunction, Response } from 'express';
+import cookieParser from 'cookie-parser';
+import { json, NextFunction, Response, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { StructuredLoggerService } from './common/logging/structured-logger.service';
@@ -25,10 +26,15 @@ export function configureApplication(app: INestApplication): ConfiguredAppMetada
   const swaggerEnabled = config.get<boolean>('SWAGGER_ENABLED', true);
   const swaggerPath = config.get<string>('SWAGGER_PATH', 'api/docs');
   const allowedOrigins = config.get<string[]>('CORS_ALLOWED_ORIGINS', []);
+  const bodyLimit = config.get<string>('HTTP_BODY_LIMIT', '1mb');
 
   app.useLogger(logger);
   app.setGlobalPrefix(globalPrefix);
   app.enableShutdownHooks();
+
+  app.use(cookieParser());
+  app.use(json({ limit: bodyLimit }));
+  app.use(urlencoded({ extended: true, limit: bodyLimit }));
 
   app.use(
     helmet({
@@ -43,7 +49,7 @@ export function configureApplication(app: INestApplication): ConfiguredAppMetada
         callback(null, true);
         return;
       }
-      callback(new Error(`Origin ${origin} is not allowed by CORS policy`), false);
+      callback(new ForbiddenException('Origin is not allowed by CORS policy.'), false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -89,7 +95,7 @@ export function configureApplication(app: INestApplication): ConfiguredAppMetada
     const openApiConfig = new DocumentBuilder()
       .setTitle('NBK GlobalTrade.ai Core API')
       .setDescription(
-        'Phase 1 foundation API for NBK GlobalTrade.ai. Only health probes are implemented in Phase 1. Proposed contracts for auth, organizations, products, AI integration, and trade modules are documented in packages/contracts and docs/api/.',
+        'Phase 2 core backend API for NBK GlobalTrade.ai (auth, RBAC, users, organizations, business verification, and product catalog). AI services (Member 2) and trade modules (Member 3) remain boundary contracts.',
       )
       .setVersion(config.get<string>('APP_VERSION', '0.1.0'))
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearer-jwt')

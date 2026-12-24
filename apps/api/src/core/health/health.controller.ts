@@ -1,4 +1,5 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { Public } from '../../common/decorators/auth.decorators';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
@@ -13,6 +14,7 @@ export class HealthController {
     private readonly config: ConfigService,
   ) {}
 
+  @Public()
   @Get('live')
   @ApiOperation({ summary: 'Liveness probe (does not query external dependencies)' })
   @ApiResponse({ status: 200, description: 'API process is responsive.' })
@@ -26,6 +28,7 @@ export class HealthController {
     };
   }
 
+  @Public()
   @Get('ready')
   @ApiOperation({ summary: 'Readiness probe (checks PostgreSQL connectivity and pgvector)' })
   @ApiResponse({ status: 200, description: 'API is ready to accept traffic.' })

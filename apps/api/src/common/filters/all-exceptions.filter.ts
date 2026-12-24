@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Response } from 'express';
 import { ApiErrorDetail, ApiErrorResponse } from '@nbk/contracts';
 import { StructuredLoggerService } from '../logging/structured-logger.service';
@@ -71,10 +72,47 @@ export class AllExceptionsFilter implements ExceptionFilter {
           message = body.message;
         }
       }
+    } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      // Never leak raw Prisma error messages, table names, or SQL details to clients.
+      switch (exception.code) {
+        case 'P2002':
+          status = HttpStatus.CONFLICT;
+          code = 'CONFLICT';
+          message = 'A record with the provided unique value already exists.';
+          break;
+        case 'P2025':
+          status = HttpStatus.NOT_FOUND;
+          code = 'NOT_FOUND';
+          message = 'The requested resource was not found.';
+          break;
+        case 'P2003':
+          status = HttpStatus.BAD_REQUEST;
+          code = 'INVALID_REFERENCE';
+          message = 'A referenced resource does not exist or cannot be removed.';
+          break;
+        case 'P2023':
+          status = HttpStatus.BAD_REQUEST;
+          code = 'INVALID_IDENTIFIER';
+          message = 'Invalid identifier format.';
+          break;
+        default:
+          status = HttpStatus.INTERNAL_SERVER_ERROR;
+          code = 'DATABASE_ERROR';
+          message = 'A database error occurred.';
+          this.logger.raw.error({ requestId, path, prismaCode: exception.code }, 'prisma_error');
+      }
+    } else if (exception instanceof Prisma.PrismaClientValidationError) {
+      status = HttpStatus.BAD_REQUEST;
+      code = 'VALIDATION_ERROR';
+      message = 'Invalid request data.';
     } else if (exception instanceof Error) {
       this.logger.error(exception, exception.stack, 'AllExceptionsFilter');
     } else {
-      this.logger.error(`Non-Error exception thrown: ${String(exception)}`, undefined, 'AllExceptionsFilter');
+      this.logger.error(
+        `Non-Error exception thrown: ${String(exception)}`,
+        undefined,
+        'AllExceptionsFilter',
+      );
     }
 
     if (status >= 500) {

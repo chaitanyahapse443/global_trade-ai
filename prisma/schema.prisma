@@ -383,6 +383,8 @@ model User {
   hsCodeReviews             ProductHsCodeCandidate[] @relation("HsCodeCandidateReviewer")
   productHsReviews          Product[]                @relation("ProductHsReviewer")
   productDescriptionReviews Product[]                @relation("ProductDescriptionReviewer")
+  platformRoleAssignments   PlatformRoleAssignment[] @relation("PlatformRoleUser")
+  platformRolesAssigned     PlatformRoleAssignment[] @relation("PlatformRoleAssignedBy")
 
   @@index([status, archivedAt])
   @@index([createdAt])
@@ -419,9 +421,10 @@ model Role {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  rolePermissions RolePermission[]
-  membershipRoles MembershipRole[]
-  invitations     OrganizationInvitation[]
+  rolePermissions         RolePermission[]
+  membershipRoles         MembershipRole[]
+  invitations             OrganizationInvitation[]
+  platformRoleAssignments PlatformRoleAssignment[]
 
   @@index([scope])
   @@map("roles")
@@ -452,6 +455,26 @@ model RolePermission {
   @@unique([roleId, permissionId])
   @@index([permissionId])
   @@map("role_permissions")
+}
+
+// Explicit platform-scoped role assignment (e.g., PLATFORM_ADMIN, PLATFORM_VERIFIER).
+// Kept separate from OrganizationMembership so platform privileges are never tied to a tenant org.
+model PlatformRoleAssignment {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  roleId           String    @map("role_id") @db.Uuid
+  assignedByUserId String?   @map("assigned_by_user_id") @db.Uuid
+  assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user       User  @relation("PlatformRoleUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy User? @relation("PlatformRoleAssignedBy", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, roleId])
+  @@index([userId, revokedAt])
+  @@index([roleId])
+  @@map("platform_role_assignments")
 }
 
 model OrganizationMembership {

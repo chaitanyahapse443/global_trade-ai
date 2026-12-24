@@ -8,10 +8,10 @@
 | Shared integration (e.g., Supabase) | `DATABASE_URL` (pooled) + `DIRECT_URL` (direct) | `prisma migrate deploy` ONLY | Reference data + roles only; no destructive resets |
 | Production | Managed PostgreSQL with TLS (`?sslmode=verify-full`) | CI/CD `prisma migrate deploy` with dedicated migration role | **BLOCKED** for demo users/orgs (`NODE_ENV=production`) |
 
-## Model Inventory (Phase 1 — 37 Models)
+## Model Inventory (Phase 2 — 38 Domain Models + `_prisma_migrations`)
 
 - **Shared Reference (3):** `Country`, `Currency`, `UnitOfMeasure`
-- **Identity & Access (11):** `User`, `UserProfile`, `Role`, `Permission`, `RolePermission`, `OrganizationMembership`, `MembershipRole`, `OrganizationInvitation`, `RefreshToken`, `EmailVerificationToken`, `PasswordResetToken`
+- **Identity & Access (12):** `User`, `UserProfile`, `Role`, `Permission`, `RolePermission`, `PlatformRoleAssignment` *(added in Migration 3)*, `OrganizationMembership`, `MembershipRole`, `OrganizationInvitation`, `RefreshToken`, `EmailVerificationToken`, `PasswordResetToken`
 - **Business Registration (11):** `Organization`, `OrganizationAddress`, `OrganizationIdentifier`, `OrganizationTradeProfile`, `OrganizationTradeCountry`, `OrganizationCategory`, `Factory`, `BusinessVerification`, `VerificationDocument`, `VerificationReview`, `BankVerificationReference`
 - **Product Catalog (8):** `ProductCategory`, `Product`, `ProductHsCodeCandidate`, `ProductSpecification`, `ProductMedia`, `ProductCertificate`, `ProductPackaging`, `ProductPricingTier`
 - **Shared Platform Services (4):** `FileAsset`, `Notification`, `AuditLog`, `IdempotencyRecord`

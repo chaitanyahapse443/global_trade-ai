@@ -35,7 +35,14 @@
 ## Implemented vs Proposed Endpoints
 
 - **IMPLEMENTED (Phase 1):**
-  - `GET /api/v1/health/live` (public)
-  - `GET /api/v1/health/ready` (public — checks DB + `pgvector`)
-- **PROPOSED (Phase 2+ — NOT implemented yet):**
-  - Auth, Users, Organizations, Membership, Verification, Products, Categories, Files, Notifications, Audit, Internal AI boundary (`Member 1` / `Member 2`), Trade modules (`Member 3`). See `packages/contracts/src/endpoints.ts` for the full list and permission codes.
+  - `GET /api/v1/health/live`, `GET /api/v1/health/ready`
+- **IMPLEMENTED (Phase 2 — Member 1):**
+  - Authentication (`/api/v1/auth/*`): `register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `logout-all`, `forgot-password`, `reset-password`, `change-password`, `me`
+  - Users: `GET/PATCH /api/v1/users/me`, `PATCH /api/v1/admin/users/:userId/status`
+  - Organizations: `POST/GET /api/v1/organizations`, `GET/PATCH /api/v1/organizations/:id`, addresses, identifiers (format-only), trade-profile, trade-countries, categories, factories CRUD, members, invitations (create + accept), role updates & member removal (final-owner protected)
+  - Business Verification: org draft/list/get/documents/submit/bank-references, admin review queue & review decisions (self-approval blocked)
+  - Product Catalog: public `GET /api/v1/categories`, `GET /api/v1/products`, `GET /api/v1/products/:id` (`PUBLISHED` only); tenant-scoped CRUD, publish/unpublish/archive, specs, media, certificates, packaging, pricing tiers (overlap-checked), HS code candidates & human review
+- **PROPOSED (Phase 3 / Member 2 / Member 3 — NOT implemented yet):**
+  - Full S3 presigned file upload/download, notifications, audit-log query endpoints (Phase 3)
+  - Internal AI boundary (`Member 1` / `Member 2`)
+  - Trade modules (`Member 3`). See `packages/contracts/src/endpoints.ts` for the full catalog.

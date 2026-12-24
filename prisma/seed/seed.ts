@@ -394,6 +394,21 @@ async function seedDemoEntities(roleMap: Map<string, string>) {
     });
   }
 
+  // Assign explicit platform-scoped roles to demo platform accounts
+  const platformAssignments = [
+    { userId: DEMO_IDS.users.platformAdmin, roleCode: 'PLATFORM_ADMIN' },
+    { userId: DEMO_IDS.users.platformVerifier, roleCode: 'PLATFORM_VERIFIER' },
+  ];
+  for (const pa of platformAssignments) {
+    const roleId = roleMap.get(pa.roleCode);
+    if (!roleId) continue;
+    await prisma.platformRoleAssignment.upsert({
+      where: { userId_roleId: { userId: pa.userId, roleId } },
+      update: { revokedAt: null },
+      create: { userId: pa.userId, roleId },
+    });
+  }
+
   // Fictional buyer & supplier organizations
   const orgs = [
     {

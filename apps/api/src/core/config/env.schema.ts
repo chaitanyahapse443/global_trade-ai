@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
+const DEV_JWT_FALLBACK_PLACEHOLDER = 'dev_only_ephemeral_change_before_production_use_32b';
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   APP_NAME: z.string().min(1).default('nbk-globaltrade-api'),
-  APP_VERSION: z.string().min(1).default('0.1.0'),
+  APP_VERSION: z.string().min(1).default('0.2.0'),
   API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   API_GLOBAL_PREFIX: z.string().min(1).default('api/v1'),
@@ -13,10 +15,9 @@ export const envSchema = z.object({
     .optional()
     .transform((v) => v),
   SWAGGER_PATH: z.string().min(1).default('api/docs'),
-  CORS_ALLOWED_ORIGINS: z
-    .string()
-    .default('http://localhost:3001,http://localhost:5173'),
+  CORS_ALLOWED_ORIGINS: z.string().default('http://localhost:3001,http://localhost:5173'),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
+  HTTP_BODY_LIMIT: z.string().min(1).default('1mb'),
 
   // Database (required)
   DATABASE_URL: z
@@ -34,18 +35,68 @@ export const envSchema = z.object({
       'DIRECT_URL must be a valid PostgreSQL connection string when set',
     ),
 
-  // Optional S3 / SMTP / AI placeholders (validated when populated)
+  // JWT & session security (Phase 2)
+  JWT_ACCESS_SECRET: z.string().optional(),
+  JWT_ISSUER: z.string().min(1).default('nbk-globaltrade-api'),
+  JWT_AUDIENCE: z.string().min(1).default('nbk-globaltrade-clients'),
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().min(300).max(2592000).default(604800),
+
+  // Cookie transport for web clients
+  AUTH_REFRESH_COOKIE_ENABLED: z.string().optional(),
+  AUTH_REFRESH_COOKIE_NAME: z.string().min(1).default('nbk_refresh_token'),
+  AUTH_COOKIE_SECURE: z.string().optional(),
+  AUTH_COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+
+  // Argon2id password hashing parameters
+  ARGON2_MEMORY_COST_KIB: z.coerce.number().int().min(4096).max(262144).default(65536),
+  ARGON2_TIME_COST: z.coerce.number().int().min(1).max(10).default(3),
+  ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(8).default(1),
+
+  // Verification / reset / invitation TTLs & lockout
+  EMAIL_VERIFICATION_TTL_SECONDS: z.coerce.number().int().min(300).max(604800).default(86400),
+  PASSWORD_RESET_TTL_SECONDS: z.coerce.number().int().min(300).max(86400).default(3600),
+  ORG_INVITATION_TTL_SECONDS: z.coerce.number().int().min(3600).max(2592000).default(604800),
+  AUTH_MAX_FAILED_LOGIN_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
+  AUTH_LOCKOUT_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+
+  // Rate limiting
+  THROTTLE_DEFAULT_TTL_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+  THROTTLE_DEFAULT_LIMIT: z.coerce.number().int().min(1).max(10000).default(120),
+
+  // Public web URL for email links
+  APP_PUBLIC_WEB_URL: z.string().url().default('http://localhost:3001'),
+
+  // SMTP / Mailpit
+  SMTP_HOST: z.string().default('127.0.0.1'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: z.string().optional(),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASSWORD: z.string().optional().default(''),
+  SMTP_FROM_ADDRESS: z.string().min(3).default('no-reply@nbk-globaltrade.local'),
+
+  // Optional S3 / AI placeholders
   S3_ENDPOINT: z.string().url().optional().or(z.literal('')),
   S3_REGION: z.string().optional(),
   S3_BUCKET: z.string().optional(),
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   AI_SERVICE_BASE_URL: z.string().url().optional().or(z.literal('')),
 });
 
-export type EnvConfig = Omit<z.infer<typeof envSchema>, 'SWAGGER_ENABLED' | 'CORS_ALLOWED_ORIGINS'> & {
+export type EnvConfig = Omit<
+  z.infer<typeof envSchema>,
+  | 'SWAGGER_ENABLED'
+  | 'CORS_ALLOWED_ORIGINS'
+  | 'JWT_ACCESS_SECRET'
+  | 'AUTH_REFRESH_COOKIE_ENABLED'
+  | 'AUTH_COOKIE_SECURE'
+  | 'SMTP_SECURE'
+> & {
   SWAGGER_ENABLED: boolean;
   CORS_ALLOWED_ORIGINS: string[];
+  JWT_ACCESS_SECRET: string;
+  AUTH_REFRESH_COOKIE_ENABLED: boolean;
+  AUTH_COOKIE_SECURE: boolean;
+  SMTP_SECURE: boolean;
 };
 
 export function validateEnv(raw: Record<string, unknown>): EnvConfig {
@@ -58,6 +109,19 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
   }
 
   const data = parsed.data;
+  const isProdOrStaging = data.NODE_ENV === 'production' || data.NODE_ENV === 'staging';
+
+  const rawJwtSecret = data.JWT_ACCESS_SECRET?.trim() ?? '';
+  if (isProdOrStaging) {
+    if (rawJwtSecret.length < 32 || rawJwtSecret.includes('placeholder')) {
+      throw new Error(
+        'Invalid environment configuration:\n  - JWT_ACCESS_SECRET: must be a strong secret (>= 32 chars, non-placeholder) in staging/production',
+      );
+    }
+  }
+  const jwtAccessSecret =
+    rawJwtSecret.length >= 32 ? rawJwtSecret : DEV_JWT_FALLBACK_PLACEHOLDER;
+
   const swaggerEnabled =
     data.SWAGGER_ENABLED !== undefined
       ? data.SWAGGER_ENABLED.toLowerCase() === 'true'
@@ -67,9 +131,26 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
 
+  const refreshCookieEnabled =
+    data.AUTH_REFRESH_COOKIE_ENABLED !== undefined
+      ? data.AUTH_REFRESH_COOKIE_ENABLED.toLowerCase() === 'true'
+      : true;
+
+  const cookieSecure =
+    data.AUTH_COOKIE_SECURE !== undefined
+      ? data.AUTH_COOKIE_SECURE.toLowerCase() === 'true'
+      : isProdOrStaging;
+
+  const smtpSecure =
+    data.SMTP_SECURE !== undefined ? data.SMTP_SECURE.toLowerCase() === 'true' : false;
+
   return {
     ...data,
+    JWT_ACCESS_SECRET: jwtAccessSecret,
     SWAGGER_ENABLED: swaggerEnabled,
     CORS_ALLOWED_ORIGINS: corsAllowedOrigins,
+    AUTH_REFRESH_COOKIE_ENABLED: refreshCookieEnabled,
+    AUTH_COOKIE_SECURE: cookieSecure,
+    SMTP_SECURE: smtpSecure,
   };
 }

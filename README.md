@@ -2,8 +2,8 @@
 
 Multi-tenant, agentic AI-powered international B2B import-export SaaS platform.
 
-> **Current Stage:** Phase 1 — Platform Foundation (Member 1 scope only).  
-> Authentication, organization CRUD, product catalog CRUD, trade modules (Member 3), AI services (Member 2), and web/mobile UI (Member 4) are **not** implemented yet.
+> **Current Stage:** Phase 2 — Core Backend Implemented (Member 1 scope: auth, RBAC, users, organizations, business verification, product catalog, Mailpit email adapter, audit persistence).  
+> Trade modules (Member 3), AI services (Member 2), full S3 presigned upload/download API (Phase 3), and web/mobile UI (Member 4) are **not** implemented yet.
 >
 > **Verified Core Stack:** NestJS `12.7.6` (Express `5.3.0`), Swagger `12.2.0`, Zod `4.6.7`, Prisma `6.19.3`, PostgreSQL `17.12` + `pgvector 1.0.0`, SeaweedFS `3.85` (S3-compatible), Mailpit `v1.21.8`. See [`docs/architecture/PHASE1_SECURITY_AUDIT.md`](docs/architecture/PHASE1_SECURITY_AUDIT.md) for the dependency audit & remediation report.
 

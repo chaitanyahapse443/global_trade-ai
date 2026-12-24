@@ -116,13 +116,17 @@ npm run start:api
 
 | Status | Endpoint | Owner | Notes |
 | --- | --- | --- | --- |
-| **IMPLEMENTED (Phase 1)** | `GET /api/v1/health/live` | Member 1 | Public liveness probe |
-| **IMPLEMENTED (Phase 1)** | `GET /api/v1/health/ready` | Member 1 | Public readiness probe (PostgreSQL + `pgvector`) |
-| **PROPOSED (Phase 2+)** | `/api/v1/auth/*`, `/api/v1/users/*` | Member 1 | Contract only in `packages/contracts/src/endpoints.ts` |
-| **PROPOSED (Phase 2+)** | `/api/v1/organizations/*`, `/api/v1/admin/verifications/*` | Member 1 | Contract only — NOT implemented |
-| **PROPOSED (Phase 2+)** | `/api/v1/categories`, `/api/v1/products/*`, `/api/v1/files/*`, `/api/v1/notifications`, `/api/v1/organizations/:id/audit-logs` | Member 1 | Contract only — NOT implemented |
-| **PROPOSED (Phase 2+)** | `/api/v1/internal/ai/*` | Member 1 / Member 2 | Scoped HMAC service-to-service proposal |
-| **PROPOSED (Phase 2+)** | `/api/v1/trade/*` | Member 3 | Trade domain placeholder contracts |
+| **IMPLEMENTED (Phase 1)** | `GET /api/v1/health/live`, `GET /api/v1/health/ready` | Member 1 | Public health & `pgvector` probes |
+| **IMPLEMENTED (Phase 2)** | `POST /api/v1/auth/{register,verify-email,resend-verification,login,refresh,logout,logout-all,forgot-password,reset-password,change-password}`, `GET /api/v1/auth/me` | Member 1 | Argon2id + JWT + rotating opaque refresh tokens w/ reuse detection + Mailpit SMTP |
+| **IMPLEMENTED (Phase 2)** | `GET/PATCH /api/v1/users/me`, `PATCH /api/v1/admin/users/:userId/status` | Member 1 | Profile & platform-admin suspension |
+| **IMPLEMENTED (Phase 2)** | `POST/GET /api/v1/organizations`, `GET/PATCH /api/v1/organizations/:id`, `addresses`, `identifiers`, `trade-profile`, `trade-countries`, `categories`, `factories`, `members`, `invitations` | Member 1 | Transactional owner setup, final-owner guard, format-only ID checks |
+| **IMPLEMENTED (Phase 2)** | `/api/v1/organizations/:id/verifications/*`, `bank-references`, `/api/v1/admin/verifications/*` | Member 1 | Controlled transitions, self-approval blocked |
+| **IMPLEMENTED (Phase 2)** | `GET /api/v1/categories`, `GET /api/v1/products(/:id)`, `/api/v1/organizations/:id/products/*` | Member 1 | Public `PUBLISHED` discovery, pricing overlap checks, HS candidate review |
+| **PROPOSED (Phase 3)** | `/api/v1/files/presign-upload`, `/api/v1/notifications`, `/api/v1/organizations/:id/audit-logs` | Member 1 | Ports defined in `apps/api/src/integrations/` |
+| **PROPOSED (Member 2)** | `/api/v1/internal/ai/*` | Member 1 / Member 2 | Scoped HMAC service-to-service proposal |
+| **PROPOSED (Member 3)** | `/api/v1/trade/*` | Member 3 | Trade domain placeholder contracts |
+
+> **Development-only demo accounts note:** Seeded demo users in `prisma/seed/seed.ts` carry a non-usable password marker (`!DEMO_ACCOUNT_LOGIN_DISABLED_UNTIL_PHASE_2!`) and are **never** seeded when `NODE_ENV=production`. For local end-to-end testing, register a fresh user via `POST /api/v1/auth/register` and read the verification token in Mailpit (`http://127.0.0.1:8025`).
 
 ---
 
@@ -165,5 +169,10 @@ Canonical constants exported from `packages/contracts/src/fixtures.ts` (`DEMO_FI
   - `packages/contracts/fixtures/organization.sample.json`
   - `packages/contracts/fixtures/products.list.sample.json`
   - `packages/contracts/fixtures/error.sample.json`
-- **Auth conventions (Phase 2):** `Authorization: Bearer <accessToken>`, `X-Organization-Id: <activeOrgUuid>`, `X-Request-Id: <uuid>` (returned on every response).
+- **Auth, CSRF & Refresh Retry Rules:**
+  - Access tokens are short-lived (`900s`) — keep in memory (avoid `localStorage` for web).
+  - **Web clients:** send `credentials: 'include'` so the `HttpOnly; SameSite=Lax; Path=/api/v1/auth` refresh cookie is transmitted. Cookie-based `POST /api/v1/auth/refresh` **requires** a trusted `Origin` (or `Referer`) matching `CORS_ALLOWED_ORIGINS` / `APP_PUBLIC_WEB_URL` and rejects `Sec-Fetch-Site: cross-site` (`403`).
+  - **Mobile clients:** pass `{ "refreshToken": "..." }` in the JSON body and store tokens in OS Keychain/Keystore.
+  - **CRITICAL — Single-flight refresh:** Refresh token rotation enforces **reuse detection**. Simultaneous `POST /api/v1/auth/refresh` calls carrying the same token will revoke the entire session family (`401`). Clients **must** serialize/deduplicate concurrent refresh calls through a single shared in-flight promise/mutex, and redirect to login on `401`.
+- **AI provenance restriction:** Ordinary organization users calling `POST /api/v1/organizations/:id/products/:productId/hs-candidates` cannot submit `source: "AI_SUGGESTED"`, `modelVersion`, or `confidence` (`400`).
 - **CORS:** Default allowed origins in `.env.example`: `http://localhost:3001`, `http://localhost:5173`, `http://127.0.0.1:3001`.
