@@ -1,8 +1,33 @@
-# `apps/web` — Owner: Member 4
+# TradeSphere Web Frontend (`apps/web`)
 
-This directory is reserved for the **NBK GlobalTrade.ai Web Application** (UI/UX, buyer/supplier portals, admin dashboard).
+Enterprise B2B international trade operating system web interface (Member 4).
 
-- **Owner:** Member 4
-- **Phase 1 status:** Placeholder boundary only — no frontend implementation added by Member 1.
-- **Integration contracts:** See [`../../packages/contracts/`](../../packages/contracts/), sample JSON fixtures in [`../../packages/contracts/fixtures/`](../../packages/contracts/fixtures/), and [`../../TEAM_INTEGRATION_GUIDE.md`](../../TEAM_INTEGRATION_GUIDE.md).
-- **Do not modify** this directory from Member 1, 2, or 3 PRs without Member 4 review.
+## Stack
+
+- **Framework:** Next.js 16 (App Router) + React 19 + TypeScript
+- **Styling:** Tailwind CSS v4 + `lucide-react` icons
+- **Font:** Inter (`next/font/google`)
+
+## Getting Started
+
+```bash
+cd apps/web
+cp .env.example .env.local
+pnpm install
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Modes
+
+- `NEXT_PUBLIC_API_MODE=mock` (default): Uses isolated development-only mock personas and centralized fixtures (`src/lib/auth/mock-session.ts`, `src/lib/fixtures/`). Never used as a silent fallback when API mode is active.
+- `NEXT_PUBLIC_API_MODE=api`: Connects exclusively to Member 1's authorized business API gateway configured via `NEXT_PUBLIC_API_BASE_URL`.
+
+## Quality Checks
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm build
+```
