@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --brand-navy: #142942;
+  --brand-navy-hover: #1d3857;
+  --brand-blue: #2563eb;
+  --brand-teal: #087f83;
+  --surface-page: #f8fafc;
+  --surface-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border-subtle: #e2e8f0;
+}
+
+@theme inline {
+  --color-background: var(--surface-page);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
