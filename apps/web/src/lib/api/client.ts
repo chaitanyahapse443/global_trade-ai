@@ -1,12 +1,9 @@
 import type { ApiErrorPayload, DataMode } from "@/lib/types/platform";
 
-const DEFAULT_API_BASE_URL = "http://127.0.0.1:3000/api/v1";
+const SAME_ORIGIN_API_BASE = "/api/v1";
 
 export function getApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  return configured && configured.length > 0
-    ? configured.replace(/\/+$/, "")
-    : DEFAULT_API_BASE_URL;
+  return SAME_ORIGIN_API_BASE;
 }
 
 export function getApiMode(): DataMode {
