@@ -53,6 +53,8 @@ export class AuthService {
   private readonly jwtIssuer: string;
   private readonly jwtAudience: string;
   private readonly publicWebUrl: string;
+  private readonly registrationMode: 'open' | 'allowlist' | 'disabled';
+  private readonly allowedEmails: Set<string>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -72,10 +74,25 @@ export class AuthService {
     this.jwtIssuer = config.get<string>('JWT_ISSUER', 'nbk-globaltrade-api');
     this.jwtAudience = config.get<string>('JWT_AUDIENCE', 'nbk-globaltrade-clients');
     this.publicWebUrl = config.get<string>('APP_PUBLIC_WEB_URL', 'http://localhost:3001');
+    this.registrationMode = config.get<'open' | 'allowlist' | 'disabled'>(
+      'AUTH_REGISTRATION_MODE',
+      'open',
+    );
+    this.allowedEmails = new Set(config.get<string[]>('AUTH_REGISTRATION_ALLOWED_EMAILS', []));
   }
 
   async register(dto: RegisterDto, meta: RequestMeta): Promise<{ message: string }> {
     const email = normalizeEmail(dto.email);
+
+    if (this.registrationMode === 'disabled') {
+      throw new ForbiddenException('Public registration is disabled in this environment.');
+    }
+    if (this.registrationMode === 'allowlist' && !this.allowedEmails.has(email)) {
+      throw new ForbiddenException(
+        'Registration in shared development is restricted to authorized team accounts.',
+      );
+    }
+
     const existing = await this.prisma.user.findUnique({
       where: { email },
       select: { id: true, status: true },

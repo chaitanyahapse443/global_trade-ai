@@ -113,6 +113,8 @@ describe('Phase 2 Security Gate (rate limit, CSRF, concurrency, SMTP failure)', 
     expect(setCookies[0]).toMatch(/HttpOnly/i);
     expect(setCookies[0]).toMatch(/SameSite=Lax/i);
     expect(setCookies[0]).toMatch(/Path=\/api\/v1\/auth/i);
+    // Host-only cookie: MUST NOT include a Domain attribute
+    expect(setCookies[0]).not.toMatch(/Domain=/i);
 
     // Cross-origin cookie refresh rejected (403)
     await request(app.getHttpServer())
@@ -138,7 +140,7 @@ describe('Phase 2 Security Gate (rate limit, CSRF, concurrency, SMTP failure)', 
       .send({})
       .expect(403);
 
-    // Trusted Origin cookie refresh succeeds (200)
+    // Mobile JSON-body refresh works WITHOUT Origin header (native clients don't send Origin)
     const rotated = await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
       .set('Cookie', cookieHeader)
@@ -147,10 +149,16 @@ describe('Phase 2 Security Gate (rate limit, CSRF, concurrency, SMTP failure)', 
       .expect(200);
     const rotatedRefresh = rotated.body.tokens.refreshToken as string;
 
+    const mobileRotated = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: rotatedRefresh })
+      .expect(200);
+    const mobileNextRefresh = mobileRotated.body.tokens.refreshToken as string;
+
     // Concurrent refresh rotation race: 1 wins (200), 1 triggers reuse detection (401)
     const [r1, r2] = await Promise.all([
-      request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: rotatedRefresh }),
-      request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: rotatedRefresh }),
+      request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: mobileNextRefresh }),
+      request(app.getHttpServer()).post('/api/v1/auth/refresh').send({ refreshToken: mobileNextRefresh }),
     ]);
     expect([r1.status, r2.status].sort()).toEqual([200, 401]);
 

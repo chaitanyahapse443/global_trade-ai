@@ -151,7 +151,11 @@ Canonical constants exported from `packages/contracts/src/fixtures.ts` (`DEMO_FI
 
 ### For Member 2 (AI & Intelligence Service)
 - **Entity contracts:** `prisma/schema.prisma` (`Product`, `ProductHsCodeCandidate`, `ProductCategory`, `Organization`, `OrganizationTradeProfile`).
-- **`pgvector` status:** Enabled via versioned Prisma migration (`CREATE EXTENSION IF NOT EXISTS vector;`). **No `vector(N)` columns exist yet** — send your chosen embedding model and dimension `N` using `docs/database/SCHEMA_PROPOSAL_TEMPLATE.md`.
+- **`pgvector` status:** Enabled via versioned Prisma migration (`CREATE EXTENSION IF NOT EXISTS vector;`). **Version difference across environments:**
+  - Local Docker (`pgvector/pgvector:pg17`): **`pgvector 1.0.0`**
+  - Shared Supabase staging (`pkjoislvtjnunjnkfvwl`): **`pgvector 0.8.2`**
+  - **No `vector(N)` columns exist yet** — design for **`pgvector >= 0.8.2` compatibility** and send your chosen embedding model and dimension `N` using `docs/database/SCHEMA_PROPOSAL_TEMPLATE.md`.
+- **Shared dev DB security:** Supabase Data API (`anon`/`authenticated`) is locked down (`0` public grants); the API connects via restricted role `nbk_app_runtime` with strict TLS CA verification (`infra/postgres/certs/prod-ca-2021.crt`). PostgreSQL RLS is planned for Phase 3.
 - **Integration boundary:** Read [`docs/architecture/AI_INTEGRATION_BOUNDARY.md`](docs/architecture/AI_INTEGRATION_BOUNDARY.md) and `packages/contracts/src/ai-integration.ts`.
 - **Hard security rule:** `services/intelligence` must **not** hold unrestricted DB credentials or execute raw SQL. All AI outputs enter as `source = 'AI_SUGGESTED'` with `modelVersion` and `confidence` for human review.
 

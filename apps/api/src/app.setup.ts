@@ -27,6 +27,11 @@ export function configureApplication(app: INestApplication): ConfiguredAppMetada
   const swaggerPath = config.get<string>('SWAGGER_PATH', 'api/docs');
   const allowedOrigins = config.get<string[]>('CORS_ALLOWED_ORIGINS', []);
   const bodyLimit = config.get<string>('HTTP_BODY_LIMIT', '1mb');
+  const trustProxy = config.get<boolean | number>('TRUST_PROXY', false);
+
+  if (trustProxy !== false) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+  }
 
   app.useLogger(logger);
   app.setGlobalPrefix(globalPrefix);

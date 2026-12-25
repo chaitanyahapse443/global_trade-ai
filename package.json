@@ -30,6 +30,8 @@
     "prisma:migrate:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
     "prisma:migrate:status": "prisma migrate status --schema=prisma/schema.prisma",
     "db:seed": "tsx prisma/seed/seed.ts",
+    "db:seed:staging": "tsx prisma/seed/staging-accounts.ts",
+    "api:export-openapi": "node scripts/export-openapi.mjs",
     "db:check": "node scripts/db-check.mjs",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",

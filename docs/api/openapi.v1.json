@@ -1,0 +1,3465 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_getLive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API process is responsive."
+          }
+        },
+        "summary": "Liveness probe (does not query external dependencies)",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_getReady",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API is ready to accept traffic."
+          },
+          "503": {
+            "description": "One or more critical dependencies are unavailable."
+          }
+        },
+        "summary": "Readiness probe (checks PostgreSQL connectivity and pgvector)",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Generic acceptance (prevents user enumeration)."
+          }
+        },
+        "summary": "Register a new user account (sends verification email)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verify email address using single-use verification token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Resend email verification link (enumeration-safe)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Authenticate with email/password and issue token pair",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate refresh token and issue a new access token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Revoke the current session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Revoke all active sessions for the current user",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Request a password reset email (enumeration-safe)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Reset password using single-use token (revokes all sessions)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Change password for authenticated user (revokes other sessions)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Return authenticated user summary, platform roles, and memberships",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "operationId": "UsersController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Get current authenticated user profile",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Update current user profile (no role/status mass assignment)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{userId}/status": {
+      "patch": {
+        "operationId": "UsersController_adminUpdateStatus",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateUserStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Suspend, deactivate, or reactivate a user account (PLATFORM_ADMIN)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "operationId": "OrganizationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Create organization and assign creator as ORG_OWNER",
+        "tags": [
+          "Organizations"
+        ]
+      },
+      "get": {
+        "operationId": "OrganizationsController_listMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "List organizations accessible to the current user",
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/invitations/accept": {
+      "post": {
+        "operationId": "OrganizationsController_acceptInvitation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Accept an organization invitation token",
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}": {
+      "get": {
+        "operationId": "OrganizationsController_getById",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Get organization details (active member only)",
+        "tags": [
+          "Organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "OrganizationsController_update",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Update organization profile",
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/addresses": {
+      "post": {
+        "operationId": "OrganizationsController_addAddress",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/addresses/{addressId}": {
+      "delete": {
+        "operationId": "OrganizationsController_deleteAddress",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "addressId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/identifiers": {
+      "put": {
+        "operationId": "OrganizationsController_upsertIdentifier",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertIdentifierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Save business identifier (format validation only; NOT official government verification)",
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/trade-profile": {
+      "put": {
+        "operationId": "OrganizationsController_upsertTradeProfile",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertTradeProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/trade-countries": {
+      "put": {
+        "operationId": "OrganizationsController_replaceTradeCountries",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceTradeCountriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/categories": {
+      "put": {
+        "operationId": "OrganizationsController_replaceCategories",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceOrgCategoriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/factories": {
+      "get": {
+        "operationId": "OrganizationsController_listFactories",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      },
+      "post": {
+        "operationId": "OrganizationsController_createFactory",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFactoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/factories/{factoryId}": {
+      "patch": {
+        "operationId": "OrganizationsController_updateFactory",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "factoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFactoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      },
+      "delete": {
+        "operationId": "OrganizationsController_archiveFactory",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "factoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/members": {
+      "get": {
+        "operationId": "OrganizationsController_listMembers",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invitations": {
+      "post": {
+        "operationId": "OrganizationsController_inviteMember",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/members/{membershipId}/roles": {
+      "patch": {
+        "operationId": "OrganizationsController_updateMemberRoles",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberRolesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/members/{membershipId}": {
+      "delete": {
+        "operationId": "OrganizationsController_removeMember",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/verifications": {
+      "post": {
+        "operationId": "VerificationsController_createDraft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Create a draft business verification application",
+        "tags": [
+          "Business Verification"
+        ]
+      },
+      "get": {
+        "operationId": "VerificationsController_listForOrg",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/verifications/{verificationId}": {
+      "get": {
+        "operationId": "VerificationsController_getForOrg",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "verificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/verifications/{verificationId}/documents": {
+      "post": {
+        "operationId": "VerificationsController_attachDocument",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "verificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachVerificationDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/verifications/{verificationId}/submit": {
+      "post": {
+        "operationId": "VerificationsController_submit",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "verificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/bank-references": {
+      "post": {
+        "operationId": "VerificationsController_createBankRef",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBankReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Store safe bank verification reference (no raw bank credentials)",
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/admin/verifications": {
+      "get": {
+        "operationId": "VerificationsController_listAdminQueue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "List verification review queue (platform reviewers only)",
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/admin/verifications/{verificationId}/reviews": {
+      "post": {
+        "operationId": "VerificationsController_review",
+        "parameters": [
+          {
+            "name": "verificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "summary": "Record verification review decision (cannot self-approve own org)",
+        "tags": [
+          "Business Verification"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CatalogController_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active hierarchical product categories",
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "operationId": "CatalogController_listPublicProducts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryOfOriginCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "IN",
+              "type": "string"
+            }
+          },
+          {
+            "name": "currencyCode",
+            "required": false,
+            "in": "query",
+            "description": "Required when filtering by minPrice or maxPrice.",
+            "schema": {
+              "example": "USD",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "1.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "100.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxMoq",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "500.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "name",
+                "unitPriceMin",
+                "moqQuantity"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Search and filter PUBLISHED catalog products",
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/products/{productId}": {
+      "get": {
+        "operationId": "CatalogController_getPublicProduct",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Retrieve a single PUBLISHED product (drafts are never exposed)",
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products": {
+      "get": {
+        "operationId": "CatalogController_listOrgProducts",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryOfOriginCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "IN",
+              "type": "string"
+            }
+          },
+          {
+            "name": "currencyCode",
+            "required": false,
+            "in": "query",
+            "description": "Required when filtering by minPrice or maxPrice.",
+            "schema": {
+              "example": "USD",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "1.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "100.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxMoq",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "500.0000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "name",
+                "unitPriceMin",
+                "moqQuantity"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "PUBLISHED",
+                "ARCHIVED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createProduct",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}": {
+      "get": {
+        "operationId": "CatalogController_getOrgProduct",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "CatalogController_updateProduct",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/publish": {
+      "post": {
+        "operationId": "CatalogController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/unpublish": {
+      "post": {
+        "operationId": "CatalogController_unpublish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/archive": {
+      "post": {
+        "operationId": "CatalogController_archive",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/specifications": {
+      "put": {
+        "operationId": "CatalogController_replaceSpecs",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceProductSpecsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/media": {
+      "post": {
+        "operationId": "CatalogController_addMedia",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductMediaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/certificates": {
+      "post": {
+        "operationId": "CatalogController_addCertificate",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductCertificateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/packaging": {
+      "post": {
+        "operationId": "CatalogController_addPackaging",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePackagingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/pricing-tiers": {
+      "put": {
+        "operationId": "CatalogController_replacePricingTiers",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePricingTiersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/hs-candidates": {
+      "post": {
+        "operationId": "CatalogController_addHsCandidate",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHsCodeCandidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/products/{productId}/hs-candidates/{candidateId}/review": {
+      "post": {
+        "operationId": "CatalogController_reviewHsCandidate",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "candidateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewHsCodeCandidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer-jwt": []
+          }
+        ],
+        "tags": [
+          "Product Catalog"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "NBK GlobalTrade.ai Core API",
+    "description": "Phase 2 core backend API (auth, RBAC, users, organizations, business verification, product catalog). Generated directly from the running NestJS OpenAPI metadata.",
+    "version": "0.2.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer-jwt": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "organization-context": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Organization-Id"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@company.example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "Must include uppercase, lowercase, number, and special character."
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Aarav"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Mehta"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "firstName",
+          "lastName"
+        ]
+      },
+      "VerifyEmailDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "deviceInfo": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Required for mobile/non-cookie clients; optional when refresh cookie is sent."
+          }
+        }
+      },
+      "LogoutDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "AdminUpdateUserStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "DEACTIVATED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tradeName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "MANUFACTURER",
+              "EXPORTER",
+              "IMPORTER",
+              "TRADING_COMPANY",
+              "WHOLESALER",
+              "DISTRIBUTOR",
+              "RETAILER",
+              "FREIGHT_FORWARDER",
+              "SERVICE_PROVIDER",
+              "OTHER"
+            ],
+            "default": "TRADING_COMPANY"
+          },
+          "primaryCountryCode": {
+            "type": "string",
+            "example": "IN",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "defaultCurrencyCode": {
+            "type": "string",
+            "example": "USD",
+            "description": "ISO 4217 currency code"
+          },
+          "websiteUrl": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "isBuyer": {
+            "type": "boolean",
+            "default": true
+          },
+          "isSupplier": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "legalName",
+          "primaryCountryCode"
+        ]
+      },
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tradeName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "MANUFACTURER",
+              "EXPORTER",
+              "IMPORTER",
+              "TRADING_COMPANY",
+              "WHOLESALER",
+              "DISTRIBUTOR",
+              "RETAILER",
+              "FREIGHT_FORWARDER",
+              "SERVICE_PROVIDER",
+              "OTHER"
+            ]
+          },
+          "defaultCurrencyCode": {
+            "type": "string"
+          },
+          "websiteUrl": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "isBuyer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateAddressDto": {
+        "type": "object",
+        "properties": {
+          "addressType": {
+            "type": "string",
+            "enum": [
+              "REGISTERED_OFFICE",
+              "HEADQUARTERS",
+              "BILLING",
+              "SHIPPING",
+              "WAREHOUSE",
+              "FACTORY",
+              "OTHER"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "line1": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "line2": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "stateProvince": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "postalCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "IN"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "addressType",
+          "line1",
+          "city",
+          "countryCode"
+        ]
+      },
+      "UpsertIdentifierDto": {
+        "type": "object",
+        "properties": {
+          "identifierType": {
+            "type": "string",
+            "enum": [
+              "COMPANY_REGISTRATION",
+              "GST",
+              "VAT",
+              "IEC",
+              "TIN",
+              "EIN",
+              "EORI",
+              "DUNS",
+              "LEI",
+              "OTHER"
+            ]
+          },
+          "identifierValue": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "issuingCountryCode": {
+            "type": "string",
+            "example": "IN"
+          },
+          "issuingAuthority": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "fileAssetId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifierType",
+          "identifierValue",
+          "issuingCountryCode"
+        ]
+      },
+      "UpsertTradeProfileDto": {
+        "type": "object",
+        "properties": {
+          "yearEstablished": {
+            "type": "number"
+          },
+          "employeeCountRange": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "annualTurnoverRange": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "annualTurnoverCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "exportExperienceYears": {
+            "type": "number"
+          },
+          "incotermsSupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paymentTermsSupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "languagesSupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exportMarketsSummary": {
+            "type": "string"
+          },
+          "importMarketsSummary": {
+            "type": "string"
+          },
+          "certificationsSummary": {
+            "type": "string"
+          }
+        }
+      },
+      "TradeCountryItemDto": {
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string",
+            "example": "US"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IMPORT",
+              "EXPORT",
+              "BOTH"
+            ]
+          },
+          "priority": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "countryCode",
+          "direction"
+        ]
+      },
+      "ReplaceTradeCountriesDto": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TradeCountryItemDto"
+            }
+          }
+        },
+        "required": [
+          "countries"
+        ]
+      },
+      "OrgCategoryItemDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "SUPPLIER",
+              "BOTH"
+            ]
+          }
+        },
+        "required": [
+          "categoryId",
+          "role"
+        ]
+      },
+      "ReplaceOrgCategoriesDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgCategoryItemDto"
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "CreateFactoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "factoryCode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "addressLine1": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "addressLine2": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "stateProvince": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "postalCode": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "IN"
+          },
+          "productionLines": {
+            "type": "number"
+          },
+          "workforceCount": {
+            "type": "number"
+          },
+          "capacitySummary": {
+            "type": "string"
+          },
+          "certificationsSummary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "addressLine1",
+          "city",
+          "countryCode"
+        ]
+      },
+      "UpdateFactoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "ARCHIVED"
+            ]
+          },
+          "productionLines": {
+            "type": "number"
+          },
+          "workforceCount": {
+            "type": "number"
+          },
+          "capacitySummary": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteMemberDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "example": "ORG_BUYER",
+            "description": "Organization-scoped role code (PLATFORM roles forbidden)."
+          }
+        },
+        "required": [
+          "email",
+          "roleCode"
+        ]
+      },
+      "UpdateMemberRolesDto": {
+        "type": "object",
+        "properties": {
+          "roleCodes": {
+            "example": [
+              "ORG_ADMIN",
+              "ORG_BUYER"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "roleCodes"
+        ]
+      },
+      "CreateVerificationDto": {
+        "type": "object",
+        "properties": {
+          "verificationType": {
+            "type": "string",
+            "enum": [
+              "BUSINESS_IDENTITY",
+              "TAX_COMPLIANCE",
+              "IMPORT_EXPORT_LICENSE",
+              "FACTORY_AUDIT",
+              "BANK_ACCOUNT",
+              "SANCTIONS_SCREENING"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "verificationType"
+        ]
+      },
+      "AttachVerificationDocumentDto": {
+        "type": "object",
+        "properties": {
+          "fileAssetId": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "CERTIFICATE_OF_INCORPORATION",
+              "GST_CERTIFICATE",
+              "VAT_CERTIFICATE",
+              "IEC_CERTIFICATE",
+              "TAX_REGISTRATION",
+              "ISO_CERTIFICATE",
+              "EXPORT_LICENSE",
+              "IMPORT_LICENSE",
+              "BUSINESS_LICENSE",
+              "UTILITY_BILL",
+              "BANK_LETTER",
+              "FACTORY_AUDIT_REPORT",
+              "OTHER"
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "issuedBy": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileAssetId",
+          "documentType"
+        ]
+      },
+      "CreateBankReferenceDto": {
+        "type": "object",
+        "properties": {
+          "verificationId": {
+            "type": "string"
+          },
+          "providerName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "providerReferenceId": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Safe external provider reference token ONLY."
+          },
+          "accountHolderName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "bankName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "IN"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "accountLast4": {
+            "type": "string",
+            "example": "1234",
+            "description": "Last 4 digits ONLY (never full account)."
+          }
+        },
+        "required": [
+          "providerName",
+          "providerReferenceId",
+          "accountHolderName",
+          "countryCode",
+          "currencyCode"
+        ]
+      },
+      "ReviewVerificationDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "NEEDS_MORE_INFO",
+              "ESCALATED",
+              "REVOKED"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "targetStatus": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "DRAFT",
+              "SUBMITTED",
+              "UNDER_REVIEW",
+              "NEEDS_MORE_INFO",
+              "VERIFIED",
+              "REJECTED",
+              "EXPIRED",
+              "REVOKED"
+            ],
+            "description": "Optional move to UNDER_REVIEW."
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "shortDescription": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "internationalDescription": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "seoDescription": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "countryOfOriginCode": {
+            "type": "string",
+            "example": "IN"
+          },
+          "moqQuantity": {
+            "type": "string",
+            "example": "100.0000"
+          },
+          "unitOfMeasureCode": {
+            "type": "string",
+            "example": "PCS"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "unitPriceMin": {
+            "type": "string",
+            "example": "10.0000"
+          },
+          "unitPriceMax": {
+            "type": "string",
+            "example": "15.0000"
+          },
+          "productionCapacityQty": {
+            "type": "string",
+            "example": "50000.0000"
+          },
+          "productionCapacityPeriod": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "QUARTER",
+              "YEAR"
+            ]
+          },
+          "leadTimeMinDays": {
+            "type": "number"
+          },
+          "leadTimeMaxDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "categoryId",
+          "sku",
+          "name",
+          "countryOfOriginCode",
+          "moqQuantity",
+          "unitOfMeasureCode",
+          "currencyCode"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "shortDescription": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "internationalDescription": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seoTitle": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "seoDescription": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "moqQuantity": {
+            "type": "string",
+            "example": "100.0000"
+          },
+          "unitPriceMin": {
+            "type": "string",
+            "example": "10.0000"
+          },
+          "unitPriceMax": {
+            "type": "string",
+            "example": "15.0000"
+          },
+          "productionCapacityQty": {
+            "type": "string",
+            "example": "50000.0000"
+          },
+          "productionCapacityPeriod": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "QUARTER",
+              "YEAR"
+            ]
+          },
+          "leadTimeMinDays": {
+            "type": "number"
+          },
+          "leadTimeMaxDays": {
+            "type": "number"
+          }
+        }
+      },
+      "ProductSpecItemDto": {
+        "type": "object",
+        "properties": {
+          "groupName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "specKey": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "specValue": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "unitOfMeasureCode": {
+            "type": "string",
+            "maxLength": 24
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "isFilterable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "specKey",
+          "specValue"
+        ]
+      },
+      "ReplaceProductSpecsDto": {
+        "type": "object",
+        "properties": {
+          "specifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecItemDto"
+            }
+          }
+        },
+        "required": [
+          "specifications"
+        ]
+      },
+      "AddProductMediaDto": {
+        "type": "object",
+        "properties": {
+          "fileAssetId": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO",
+              "MODEL_3D",
+              "BROCHURE",
+              "TECHNICAL_SHEET"
+            ]
+          },
+          "altText": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fileAssetId",
+          "mediaType"
+        ]
+      },
+      "AddProductCertificateDto": {
+        "type": "object",
+        "properties": {
+          "fileAssetId": {
+            "type": "string"
+          },
+          "certificateType": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "certificateNumber": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "issuingBody": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "certificateType"
+        ]
+      },
+      "CreatePackagingDto": {
+        "type": "object",
+        "properties": {
+          "packagingType": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "unitsPerPackage": {
+            "type": "string",
+            "example": "25.0000"
+          },
+          "unitOfMeasureCode": {
+            "type": "string",
+            "example": "PCS"
+          },
+          "netWeightKg": {
+            "type": "string",
+            "example": "12.5000"
+          },
+          "grossWeightKg": {
+            "type": "string",
+            "example": "13.2000"
+          },
+          "lengthCm": {
+            "type": "string",
+            "example": "40.00"
+          },
+          "widthCm": {
+            "type": "string",
+            "example": "30.00"
+          },
+          "heightCm": {
+            "type": "string",
+            "example": "25.00"
+          },
+          "volumeCbm": {
+            "type": "string",
+            "example": "0.0300"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "packagingType",
+          "unitsPerPackage",
+          "unitOfMeasureCode"
+        ]
+      },
+      "PricingTierItemDto": {
+        "type": "object",
+        "properties": {
+          "minQuantity": {
+            "type": "string",
+            "example": "100.0000"
+          },
+          "maxQuantity": {
+            "type": "object",
+            "example": "999.0000"
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "4.5000"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "incoterm": {
+            "type": "string",
+            "example": "FOB"
+          }
+        },
+        "required": [
+          "minQuantity",
+          "unitPrice",
+          "currencyCode"
+        ]
+      },
+      "ReplacePricingTiersDto": {
+        "type": "object",
+        "properties": {
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricingTierItemDto"
+            }
+          }
+        },
+        "required": [
+          "tiers"
+        ]
+      },
+      "CreateHsCodeCandidateDto": {
+        "type": "object",
+        "properties": {
+          "hsCode": {
+            "type": "string",
+            "example": "520932"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sourceReference": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "hsCode"
+        ]
+      },
+      "ReviewHsCodeCandidateDto": {
+        "type": "object",
+        "properties": {
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "reviewNotes": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reviewStatus"
+        ]
+      }
+    }
+  }
+}

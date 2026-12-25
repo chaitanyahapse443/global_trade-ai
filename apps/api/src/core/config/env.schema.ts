@@ -7,7 +7,9 @@ export const envSchema = z.object({
   APP_NAME: z.string().min(1).default('nbk-globaltrade-api'),
   APP_VERSION: z.string().min(1).default('0.2.0'),
   API_HOST: z.string().min(1).default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).optional(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  TRUST_PROXY: z.string().optional(),
   API_GLOBAL_PREFIX: z.string().min(1).default('api/v1'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   SWAGGER_ENABLED: z
@@ -67,6 +69,15 @@ export const envSchema = z.object({
   // Public web URL for email links
   APP_PUBLIC_WEB_URL: z.string().url().default('http://localhost:3001'),
 
+  // Email provider: smtp (local Mailpit / paid SMTP) or brevo (HTTPS port 443 for Render Free)
+  EMAIL_PROVIDER: z.enum(['smtp', 'brevo']).default('smtp'),
+  BREVO_API_KEY: z.string().optional().default(''),
+  BREVO_SENDER_NAME: z.string().min(1).default('NBK GlobalTrade.ai'),
+
+  // Registration access policy (use 'allowlist' or 'disabled' on shared dev!)
+  AUTH_REGISTRATION_MODE: z.enum(['open', 'allowlist', 'disabled']).default('open'),
+  AUTH_REGISTRATION_ALLOWED_EMAILS: z.string().optional().default(''),
+
   // SMTP / Mailpit
   SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
@@ -90,6 +101,8 @@ export type EnvConfig = Omit<
   | 'AUTH_REFRESH_COOKIE_ENABLED'
   | 'AUTH_COOKIE_SECURE'
   | 'SMTP_SECURE'
+  | 'TRUST_PROXY'
+  | 'AUTH_REGISTRATION_ALLOWED_EMAILS'
 > & {
   SWAGGER_ENABLED: boolean;
   CORS_ALLOWED_ORIGINS: string[];
@@ -97,6 +110,9 @@ export type EnvConfig = Omit<
   AUTH_REFRESH_COOKIE_ENABLED: boolean;
   AUTH_COOKIE_SECURE: boolean;
   SMTP_SECURE: boolean;
+  API_PORT: number;
+  TRUST_PROXY: boolean | number;
+  AUTH_REGISTRATION_ALLOWED_EMAILS: string[];
 };
 
 export function validateEnv(raw: Record<string, unknown>): EnvConfig {
@@ -144,8 +160,31 @@ export function validateEnv(raw: Record<string, unknown>): EnvConfig {
   const smtpSecure =
     data.SMTP_SECURE !== undefined ? data.SMTP_SECURE.toLowerCase() === 'true' : false;
 
+  const resolvedPort = data.PORT ?? data.API_PORT;
+  const trustProxyRaw = (data.TRUST_PROXY ?? '').trim().toLowerCase();
+  const trustProxy: boolean | number =
+    trustProxyRaw === 'true'
+      ? true
+      : /^\d+$/.test(trustProxyRaw)
+        ? Number.parseInt(trustProxyRaw, 10)
+        : false;
+
+  const allowedEmails = (data.AUTH_REGISTRATION_ALLOWED_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.length > 0);
+
+  if (data.EMAIL_PROVIDER === 'brevo' && isProdOrStaging && !data.BREVO_API_KEY.trim()) {
+    throw new Error(
+      'Invalid environment configuration:\n  - BREVO_API_KEY: required when EMAIL_PROVIDER=brevo in staging/production',
+    );
+  }
+
   return {
     ...data,
+    API_PORT: resolvedPort,
+    TRUST_PROXY: trustProxy,
+    AUTH_REGISTRATION_ALLOWED_EMAILS: allowedEmails,
     JWT_ACCESS_SECRET: jwtAccessSecret,
     SWAGGER_ENABLED: swaggerEnabled,
     CORS_ALLOWED_ORIGINS: corsAllowedOrigins,

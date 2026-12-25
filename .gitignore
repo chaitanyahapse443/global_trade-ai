@@ -13,9 +13,12 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.staging.example
+.env.staging.local
 *.pem
 *.key
 *.crt
+!infra/postgres/certs/prod-ca-2021.crt
 *.p12
 *.pfx
 secrets/
